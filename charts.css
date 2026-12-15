@@ -111,23 +111,27 @@
 }
 #chart .time-scale, #chart .time-row {
   display: grid;
-  grid-template-columns: 9.6rem 9rem 1fr 6rem;
+  grid-template-columns: 11.6rem 8rem 7.75rem minmax(0,1fr) 6rem;
   align-items: center;
   text-align: right;
 }
-#chart .time-scale > span:nth-child(-n+2), #chart .outcome { text-align: left }
+#chart .time-scale > span:nth-child(-n+3), #chart .outcome, #chart .calls { text-align: left }
+#chart .calls { font-variant-numeric: tabular-nums }
 #chart .outcome { font-weight: 530 }
 #chart .time-row.streaming { color: var(--signal) }
 #chart.time-bars small { color: var(--legend); font-size: .85rem; font-weight: 430; margin-left: .42rem }
 #chart .time-scale { color: var(--legend); font-size: .8rem; margin-bottom: .6rem }
 #chart .time-scale div { display: flex; justify-content: space-between }
 #chart .time-scale div span { display: flex; justify-content: center; width: 0 }
-#chart .time-row > b:first-child { text-align: left }
+#chart .method-name { display:grid; justify-items:start; text-align:left; row-gap:.28rem }
+#chart .method-name > :last-child { color:var(--legend); font-size:.82rem }
+#chart .method-name a { color: var(--signal); text-underline-offset:.17em; text-decoration:underline; text-decoration-color:color-mix(in srgb, currentColor 42%, transparent) }
+#chart .method-name a:hover { text-decoration-color:currentColor }
 #chart .time-track {
   background-image: linear-gradient(90deg,var(--plot-rule) 1px,transparent 1px);
   background-size: calc(100% / 7) 100%;
   box-shadow: 1px 0 0 var(--plot-rule);
-  height: 3.9rem;
+  height: 4.5rem;
   align-content: center;
 }
 #chart .time-track i {
@@ -137,7 +141,7 @@
   transition: width .42s cubic-bezier(.19,1,.22,1);
 }
 #chart .streaming .time-track i { background: var(--signal) }
-#chart .trial-note { margin-top: 1rem; color: var(--legend); font-size: .925rem }
+#chart .trial-note { margin-top: 1rem; color: var(--legend); font-size: .925rem; line-height:1.5 }
 #chart .study { border-top: 1px solid var(--hair); padding-top: 1.4rem; margin-top: 2rem }
 #chart .study summary { cursor:pointer; width:fit-content; font-size:.96rem; font-weight:520 }
 #chart .study[open] summary { color:var(--signal); margin-bottom:1rem }
@@ -148,6 +152,11 @@
 #chart .study-row { display: grid; grid-template-columns: 1fr 9rem 10rem; align-items: center; padding: .6rem 0; font-size: .945rem; text-align: right }
 #chart .study-row > span:first-child { text-align: left }
 #chart .study-labels { color: var(--legend); font-size: .8rem; border-bottom: 1px solid var(--hair) }
+@media (max-width: 900px) {
+  #chart .time-scale, #chart .time-row { grid-template-columns: 10rem 6.6rem 5.9rem minmax(0,1fr) 4.6rem; font-size: .9rem }
+  #chart .method-name > :last-child { font-size:.77rem }
+  #chart .time-scale { font-size: .75rem }
+}
 @media (max-width: 760px) {
   #chart {
     --grid-columns: 7.8rem repeat(10,minmax(0,1fr)) 3.8rem;
@@ -155,8 +164,6 @@
   }
   #chart .task-row { font-size: .89rem }
   #chart .task-row button { min-height: 2.8rem }
-  #chart .time-scale, #chart .time-row { grid-template-columns: 8rem 7rem 1fr 5.1rem; font-size: .9rem }
-  #chart .time-scale { font-size: .75rem }
   #chart .study-row { grid-template-columns: 1fr 6.8rem 7rem }
 }
 @media (max-width: 590px) {
@@ -171,18 +178,21 @@
   #chart .trial-meta { font-size: .815rem; gap: .25rem .68rem }
   #chart .trial-meta span + span::before { display: none }
   #chart .trial-readout p { min-height: 4.2em }
-  #chart .time-scale, #chart .time-row { grid-template-columns: 1fr 5rem }
-  #chart .time-scale { padding-left: .3rem }
-  #chart .time-scale > span:nth-child(-n+2) { display: none }
-  #chart .time-row > b:first-child { font-size: .95rem }
-  #chart .time-row .outcome { text-align: right; white-space: nowrap; justify-self: end }
-  #chart .time-track { height: 2.65rem; margin-left: .3rem }
-  #chart .time-row { margin: 1.1rem 0 }
   #chart .study-row { grid-template-columns: 1fr 4.6rem 6.2rem; font-size: .88rem }
   #chart .study-labels { font-size: .75rem }
   #chart .study-row small { display: block; margin: 0; font-size: .79rem }
   #chart .study h3 { font-size: 1rem }
   #chart .study a { font-size: .8rem }
+}
+@media (max-width: 705px) {
+  #chart .time-scale, #chart .time-row { grid-template-columns: 1fr 5rem }
+  #chart .time-scale { padding-left: .3rem }
+  #chart .time-scale > span:nth-child(-n+3) { display: none }
+  #chart .method-name { grid-row: span 2; font-size: .95rem; row-gap:.32rem }
+  #chart .time-row .outcome, #chart .time-row .calls { text-align: right; white-space: nowrap; justify-self: end }
+  #chart .time-row .calls { font-size:.8rem; color:var(--legend); margin-top:.3rem }
+  #chart .time-track { height: 2.65rem; margin-left: .3rem }
+  #chart .time-row { margin: 1.1rem 0 }
 }
 @media (forced-colors: active) {
   #chart i { border: 2px solid ButtonText }

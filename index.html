@@ -36,7 +36,6 @@
       <a href="#method" data-zh="工作原理">How it works</a>
       <a href="#results" data-zh="评测">Results</a>
       <a href="#explore" data-zh="三维场景">3D View</a>
-      <a href="#start" data-zh="复现">Quick start</a>
     </nav>
     <div class="nav-end">
       <button id="language" aria-label="切换到中文" title="切换到中文"><svg class="icon"><use href="#globe"/></svg><span>中</span></button>
@@ -119,19 +118,19 @@
 
     <section class="wrap" id="overview" aria-labelledby="replay-heading">
       <div class="section-title">
-        <h2 id="replay-heading" data-zh="单步与流式规划原速对比">Single move vs. streaming</h2>
+        <h2 id="replay-heading" data-zh="同一个任务，两次原速回放">The same task, side by side</h2>
         <span class="speed" data-zh="1× 原速，未加速">1× playback · No speed-up</span>
       </div>
       <p class="instruction" data-zh="从饼干盒上拿起黑碗，放到盘子里。">Pick up the black bowl on the cookie box and place it on the plate.</p>
       <div id="comparison">
         <div class="methods">
           <div>
-            <span data-zh="单步规划">Single move</span>
+            <span data-zh="每次只规划一步">One move per call</span>
             <strong>45.15&thinsp;s</strong>
             <span data-zh="8 次模型调用">8 model calls</span>
           </div>
           <div>
-            <span data-zh="流式规划">Streaming</span>
+            <span>RoboDive</span>
             <strong>6.61&thinsp;s</strong>
             <span data-zh="1 次模型调用">1 model call</span>
           </div>
@@ -146,35 +145,49 @@
         </div>
       </div>
       <div class="context">
-        <p data-zh="回放两次独立演示的前 45 秒，保留规划等待。右侧完成后定格。完整用时来自运行日志。">The replay shows the first 45 seconds of two separate runs, including planning waits. The right frame holds after completion. Full task times come from the logs.</p>
+        <p data-zh="同步回放两次运行的前 45 秒，包含规划等待时间。RoboDive 完成任务后，右侧画面定格。">The replay shows the first 45 seconds of both runs, including planning time. The right video holds its final frame when RoboDive finishes.</p>
         <a class="text-link" data-source="outputs/demos_v4/demo5_race_legacy_vs_skydive_summary.json" data-zh="运行日志">Run logs</a>
       </div>
-      <p class="comparison-note"><span data-zh="这次演示同时减少了模型调用并采用流式执行。要单独衡量流式执行的收益，需要和同样只调用一次模型的批量规划比较。">This demonstration changes both the number of model calls and when execution starts. To isolate streaming, we compare two methods that each call the model once.</span> <a href="#method" data-zh="查看对照实验">See the comparison</a></p>
+      <p class="comparison-note"><span data-zh="左边每做一步都要调用模型，右边只调用了一次。如果两边都只调用一次，提前开始动作还能省多少时间？">The left run needed eight model calls. RoboDive needed one. How much time does starting early save when both runs use just one call?</span> <a href="#method" data-zh="看三种方式的对比">Compare all three approaches</a></p>
     </section>
 
     <section id="method" aria-labelledby="method-heading">
       <div class="wrap">
-        <h2 id="method-heading" data-zh="流式规划如何缩短等待">How streaming cuts the wait</h2>
-        <p class="lead" data-zh="两台 RGB-D 相机和 SAM 3 定位物体。GPT-6.2 Astra 分段生成动作。RoboDive 解析出第一段后，控制器就开始执行，此时模型仍在规划后续动作。">Two RGB-D cameras and SAM 3 locate objects. GPT-6.2 Astra generates a plan in phases. As soon as RoboDive parses the first phase, the controller can start the reach while the model plans the grasp.</p>
+        <h2 id="method-heading" data-zh="机械臂什么时候开始动？">When does the arm start moving?</h2>
+        <p class="lead" data-zh="把放碗的过程拆成三步来看。先伸手，再抓取，最后放下。第一步通过检查后，RoboDive 就让机械臂伸向碗，这时模型还在规划怎么抓、往哪放。">Think of moving the bowl in three steps. Reach for it, grasp it, then place it on the plate. As soon as the first move passes its checks, RoboDive starts the reach while the model plans the next two moves.</p>
         <figure class="sequence" aria-labelledby="sequence-label">
           <figcaption>
-            <span id="sequence-label" data-zh="执行顺序示意，时长不按比例">Execution order · schematic, not to scale</span>
+            <span id="sequence-label" data-zh="动作顺序示意，时长不按比例">Illustrative timeline · not to scale</span>
             <span class="key"><span data-zh="模型规划">Planning</span><span data-zh="机械臂运动">Arm motion</span></span>
           </figcaption>
           <div class="tracks-grid">
-            <div class="lane-label"><b data-zh="单步规划">Single move</b><span data-zh="每一步都要重新请求模型">One request per move</span></div>
-            <div class="lane" aria-hidden="true">
-              <i style="--s:0;--w:22"></i><i class="arm" style="--s:22;--w:10"></i>
-              <i style="--s:34;--w:22"></i><i class="arm" style="--s:56;--w:10"></i>
-              <i style="--s:68;--w:22"></i><i class="arm" style="--s:90;--w:10"></i>
+            <div class="lane-label">
+              <b data-zh="每次只规划一步">One move per call</b>
+              <span data-zh="做完一步，再问下一步">Ask again after each move</span>
+              <span class="citation"><span data-zh="相关工作">See also</span> <a href="https://arxiv.org/html/2609.24170v3#S3.SS2" target="_blank" rel="noopener">RoboProbe ↗</a></span>
             </div>
-            <div class="lane-label"><b data-zh="批量规划">Batch planning</b><span data-zh="等整份计划生成后再动作">Wait for the full plan</span></div>
             <div class="lane" aria-hidden="true">
-              <i style="--s:0;--w:40"></i><i class="arm" style="--s:40;--w:30"></i>
+              <i style="--s:0;--w:22"></i><i class="arm" style="--s:22" data-zh="伸手">Reach</i>
+              <i style="--s:34;--w:22"></i><i class="arm" style="--s:56" data-zh="抓取">Grasp</i>
+              <i style="--s:68;--w:22"></i><i class="arm" style="--s:90" data-zh="放下">Place</i>
             </div>
-            <div class="lane-label"><b data-zh="流式规划">Streaming</b><span data-zh="收到首段动作即可开始">Start with the first phase</span></div>
+            <div class="lane-label">
+              <b data-zh="全部规划完再动">Full plan first</b>
+              <span data-zh="等三步都规划好才伸手">Wait for all three moves</span>
+              <span class="citation"><span data-zh="相关工作">See also</span> <a href="https://arxiv.org/html/2611.01112v1#S4.SS1" target="_blank" rel="noopener">Auriga ↗</a></span>
+            </div>
             <div class="lane" aria-hidden="true">
-              <i style="--s:0;--w:40"></i><i class="arm" style="--s:22;--w:30"></i>
+              <i style="--s:0;--w:40"></i>
+              <i class="arm" style="--s:40" data-zh="伸手">Reach</i>
+              <i class="arm" style="--s:50" data-zh="抓取">Grasp</i>
+              <i class="arm" style="--s:60" data-zh="放下">Place</i>
+            </div>
+            <div class="lane-label"><b>RoboDive</b><span data-zh="第一步通过检查就伸手">Start as soon as step one is ready</span></div>
+            <div class="lane" aria-hidden="true">
+              <i style="--s:0;--w:40"></i>
+              <i class="arm" style="--s:22" data-zh="伸手">Reach</i>
+              <i class="arm" style="--s:32" data-zh="抓取">Grasp</i>
+              <i class="arm" style="--s:42" data-zh="放下">Place</i>
               <em></em>
             </div>
           </div>
@@ -185,16 +198,16 @@
           <p id="flow-note"></p>
         </figure>
         <div class="evidence">
-          <h3 data-zh="相同调用次数下，流式规划能省多少时间？">What does streaming save?</h3>
-          <p data-zh="在相同初始条件的 10 项测试中，批量和流式规划每项都只请求一次模型。流式规划平均每项少用 1.23 秒，缩短了 17.1%。">Batch and streaming each used one model call per task across ten matched trials. Streaming cut mean task time by 1.23 seconds (17.1%).</p>
+          <h3 data-zh="都只调用一次模型，提前动手能省多久？">How much time does starting early save?</h3>
+          <p data-zh="后两组只改变了开始执行的时机。在相同的 10 个任务中，两组每项都只调用一次模型。RoboDive 平均每项少用 1.23 秒。">The last two approaches differ only in when the arm starts. Both used one model call per task across ten matched trials. Starting early saved RoboDive 1.23 seconds per task on average.</p>
         </div>
         <dl class="timing">
           <div><dt data-zh="首条指令等待时间缩短">Less time to first action</dt><dd>1.49 <small>s</small></dd><dd data-zh="4.904 秒 → 3.413 秒">4.904 s → 3.413 s</dd></div>
-          <div><dt data-zh="解码与执行平均重叠">Mean decoding overlap</dt><dd>1.37 <small>s</small></dd><dd data-zh="0 秒 → 1.368 秒">0 s → 1.368 s</dd></div>
+          <div><dt data-zh="规划与动作重叠的时间">Overlap between planning and motion</dt><dd>1.37 <small>s</small></dd><dd data-zh="0 秒 → 1.368 秒">0 s → 1.368 s</dd></div>
           <div><dt data-zh="平均任务用时缩短">Less time per task</dt><dd>17.1<small>%</small></dd><dd data-zh="7.20 秒 → 5.97 秒">7.20 s → 5.97 s</dd></div>
         </dl>
         <div class="context">
-          <p data-zh="箭头从批量规划指向流式规划。首条指令用时（TTFA）从请求模型算起，到控制器开始计算第一条指令为止。">Arrows compare batch planning with streaming. Time to first action (TTFA) runs from the model request until the controller starts computing its first command.</p>
+          <p data-zh="箭头左侧是「全部规划完再动」，右侧是 RoboDive。首条指令用时从请求模型算起，到控制器开始计算第一条指令为止。">Each arrow goes from “Full plan first” to RoboDive. We measure time to first action from the model request until the controller starts computing its first command.</p>
           <a class="text-link" data-source="#core-architecture-v4-streaming" data-zh="系统架构">Architecture</a>
         </div>
       </div>
@@ -202,9 +215,9 @@
 
     <section class="wrap" id="results" aria-labelledby="results-heading">
       <h2 id="results-heading" data-zh="LIBERO 评测结果">LIBERO results</h2>
-      <p class="lead" data-zh="在四套 LIBERO 任务中，RoboDive 完成 33/40 项（82.5%）。另一次十项消融实验中，单步、批量和流式规划的平均用时分别为 55.03、7.20 和 5.97 秒。">RoboDive solved 33 of 40 tasks (82.5%) across four suites. In a separate ten-task study, single-move, batch and streaming runs averaged 55.03 s, 7.20 s and 5.97 s respectively.</p>
+      <p class="lead" id="result-finding"></p>
       <div class="tabs result-switch" role="group" aria-label="Results">
-        <button aria-pressed="true" data-view="ablation" data-zh="流式规划消融实验">Streaming ablation</button>
+        <button aria-pressed="true" data-view="ablation" data-zh="三种方式对比">Three approaches</button>
         <button aria-pressed="false" data-view="suites" data-zh="四个测试集">Four suites</button>
       </div>
       <p class="analysis" id="summary" aria-live="polite"></p>
@@ -221,7 +234,7 @@
 
     <section class="wrap" id="explore" aria-labelledby="explore-heading">
       <h2 id="explore-heading" data-zh="观察机械臂的动作">Explore the motion</h2>
-      <p class="lead" data-zh="切换任务，对照仿真节选和可旋转的三维示意。两者独立播放，示意轨迹不代表实测关节数据。">Select a task and rotate the arm to inspect its path. The 3D illustration and simulation excerpt play independently.</p>
+      <p class="lead" data-zh="选择任务，分别播放仿真片段和三维示意动画。">Choose a task to watch the simulation clip and explore the motion in 3D.</p>
       <div class="tabs scenes" role="group" aria-label="Scene">
         <button aria-pressed="true" data-zh="放置黑碗">Bowl placement</button>
         <button aria-pressed="false" data-zh="拉开抽屉">Drawer opening</button>
@@ -263,28 +276,8 @@
             <button aria-pressed="false" data-zh="正视">Front</button>
             <button aria-pressed="false" data-zh="俯视">Top</button>
           </div>
-          <p class="hint" data-zh="拖动旋转视角，播放查看夹爪的运动轨迹。">Drag to rotate. Press play to follow the gripper path.</p>
+          <p class="hint" data-zh="拖动旋转视角，点击播放查看夹爪轨迹。">Drag to rotate the 3D illustration. Press play to follow the gripper.</p>
         </div>
-      </div>
-    </section>
-
-    <section class="wrap" id="start" aria-labelledby="start-heading">
-      <div>
-        <h2 id="start-heading" data-zh="复现实验">Run the experiment</h2>
-        <p data-zh="按仓库说明配置 LIBERO、SAM 3、模型 API 密钥和 GPU 环境后，在仓库根目录启动视觉服务并运行十项对照实验。">Follow the setup guide to configure LIBERO, SAM 3, GPU access and a model API key. From the repository root, start the vision service and run the ten-task comparison.</p>
-        <div class="result-links">
-          <a class="text-link" data-source="#quick-start-pure-visual-rgb-d--sam-3" data-zh="配置指南">Setup guide</a>
-          <a class="text-link" data-source="" data-zh="项目源码">Source code</a>
-        </div>
-      </div>
-      <div class="example">
-        <div><span data-zh="流式规划消融实验">Streaming ablation</span><button type="button" id="copy" data-zh="复制命令">Copy commands</button></div>
-        <pre tabindex="0"><code>./scripts/launch_vision_fleet.sh start --gpus 0-7 \
-  --base-port 18900
-./run_eval.sh --mode ablation --suite libero_spatial \
-  --tasks all --trials 1 --gpus 0-7 --workers 8 \
-  --output-dir outputs/streaming_ablation</code></pre>
-        <span id="copy-status" role="status"></span>
       </div>
     </section>
 
@@ -293,9 +286,7 @@
     <div class="wrap">
       <a class="brand" href="#home" aria-label="RoboDive"><svg aria-hidden="true"><use href="#wing"/></svg>RoboDive</a>
       <a href="#method" data-zh="系统架构">Architecture</a>
-      <a href="#start" data-zh="快速开始">Quick start</a>
       <a data-source="">GitHub</a>
-      <p data-zh="点云与三维动作用于演示。录像与评测结果来自 LIBERO 仿真。">The point clouds and 3D motions illustrate the tasks. Recordings and results come from LIBERO simulations.</p>
     </div>
   </footer>
 </body>

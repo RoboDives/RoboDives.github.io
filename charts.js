@@ -44,11 +44,12 @@ const renderBenchmark = (() => {
     [14.2, 2, 1, "Put both moka pots on the stove.", "把两个摩卡壶放到炉灶上。"],
     [100.9, 10, 0, "Put the yellow and white mug in the microwave and close it.", "把黄白相间的杯子放进微波炉，关上炉门。"]
   ];
-  // Matched spatial tasks, ordered by method. Each pair is [time, success].
+  // Matched spatial tasks from episodes_index, ordered by method.
+  // Each entry is [time in seconds, success, model calls].
   const matched = [
-    [[41.8,1], [63.1,1], [54.9,0], [64.3,0], [44.1,1], [63.6,1], [56.7,0], [59.8,0], [46.0,0], [56.1,0]],
-    [[7.9,1], [6.5,1], [5.9,1], [7.0,1], [9.2,1], [7.5,0], [6.3,1], [8.4,1], [6.0,1], [7.2,1]],
-    [[4.9,1], [5.9,1], [6.2,1], [4.5,1], [9.3,1], [7.9,1], [5.1,1], [5.2,1], [4.9,1], [5.8,1]]
+    [[41.8,1,9], [63.1,1,12], [54.9,0,12], [64.3,0,12], [44.1,1,9], [63.6,1,12], [56.7,0,12], [59.8,0,12], [46.0,0,12], [56.1,0,12]],
+    [[7.9,1,1], [6.5,1,1], [5.9,1,1], [7.0,1,1], [9.2,1,1], [7.5,0,1], [6.3,1,1], [8.4,1,1], [6.0,1,1], [7.2,1,1]],
+    [[4.9,1,1], [5.9,1,1], [6.2,1,1], [4.5,1,1], [9.3,1,1], [7.9,1,1], [5.1,1,1], [5.2,1,1], [4.9,1,1], [5.8,1,1]]
   ];
   // FlashRUA Appendix C, Tables 8–9. The paper reports wall time for all
   // attempts. Its controller and inputs differ from our matched runs above.
@@ -58,7 +59,7 @@ const renderBenchmark = (() => {
   ];
   let selectedTrial = 0;
   let matchedTask = -1;
-  return function renderBenchmark({rows, experiment, zh}) {
+  return function renderBenchmark({rows, labels, experiment, zh}) {
     const chart = document.getElementById('chart');
     const t = (en,cn) => zh ? cn : en;
     const description = i => trials[i][zh ? 4 : 3];
@@ -67,10 +68,9 @@ const renderBenchmark = (() => {
     const seconds = (n, decimals = 1) => n.toFixed(decimals) + t(' s',' 秒');
     chart.className = experiment ? 'time-bars' : 'task-map';
     if (experiment) {
-      const method = i => i === 2 ? t('Streaming','流式规划') : rows[i][0];
       chart.innerHTML = `
         <div class="plot-heading">
-          <label for="trial-selection">${t('Project runs','项目内对照')}</label>
+          <label for="trial-selection">RoboDive · LIBERO-Spatial</label>
           <div class="plot-picker">
             <select id="trial-selection" aria-label="${t('Compare methods on','选择对照任务')}">
               <option value="-1">${t('Mean of 10 tasks','十项任务平均值')}</option>
@@ -78,23 +78,24 @@ const renderBenchmark = (() => {
             </select>
           </div>
         </div>
-        <div class="time-scale" aria-hidden="true"><span>${t('Planning method','规划方法')}</span><span class="outcome-label"></span><div>
+        <div class="time-scale" aria-hidden="true"><span>${t('Approach','规划方式')}</span><span class="outcome-label"></span><span>${t('Model calls','模型调用次数')}</span><div>
           ${[0,10,20,30,40,50,60,70].map(s=>'<span>'+s+'</span>').join('')}
         </div><span>${t('Seconds','秒')}</span></div>
-        ${rows.map((_,i) => `<div class="time-row${i===2 ? ' streaming' : ''}">
-          <b>${method(i)}</b><span class="outcome"></span>
+        ${rows.map(([name],i) => `<div class="time-row${i===2 ? ' streaming' : ''}">
+          <div class="method-name"><b>${name}</b></div>
+          <span class="outcome"></span><span class="calls"></span>
           <div class="time-track"><i></i></div><b class="time-value"></b>
         </div>`).join('')}
         <p class="trial-note" aria-live="polite"></p>
         <details class="study">
-          <summary>${t('Independent study · FlashRUA','独立研究参考 · FlashRUA')}</summary>
+          <summary>${t('Results from the FlashRUA paper','FlashRUA 论文结果')}</summary>
           <div class="study-heading">
-            <h3 id="study-heading">${t('Different evaluation conditions','不同的评测条件')}</h3>
+            <h3 id="study-heading">${t('Evaluation setup','评测设置')}</h3>
             <a class="text-link" href="https://arxiv.org/html/2612.13580v4#A3.T8" target="_blank" rel="noopener">${t('FlashRUA, Tables 8–9','FlashRUA 表 8–9')} ↗</a>
           </div>
           <p>${t(
-            'The FlashRUA authors tested GPT-6.2 Astra on the same ten tasks with RGB images, medium reasoning effort and their own controller. These differences rule out a direct speed comparison.',
-            'FlashRUA 作者在同一组任务上使用 GPT-6.2 Astra，采用 RGB 图像、中等推理强度和另一套控制器。测试条件不同，耗时仅供参考。'
+            'The FlashRUA team ran the same ten tasks with RGB images, their own controller and GPT-6.2 Astra at medium reasoning effort.',
+            'FlashRUA 团队在相同的 10 项任务上使用 RGB 图像、自研控制器和 GPT-6.2 Astra（中等推理强度）。'
           )}</p>
           <div class="study-row study-labels"><span>${t('Replanning interval','重新规划间隔')}</span><span class="outcome-label"></span><span class="wall-label"></span></div>
           ${flash.map(({steps},i)=>`<div class="study-row">
@@ -102,6 +103,16 @@ const renderBenchmark = (() => {
             <span class="study-outcome"></span><span class="study-time"></span>
           </div>`).join('')}
         </details>`;
+      chart.querySelectorAll('.method-name').forEach((cell,i) => {
+        const reference = labels[i].querySelector('.citation');
+        if (reference) cell.append(reference.cloneNode(true));
+        else {
+          const link = document.createElement('a');
+          link.href = '#method';
+          link.textContent = t('Start when step 1 is ready', '第一步通过检查就动');
+          cell.append(link);
+        }
+      });
       const picker = chart.querySelector('select');
       const update = () => {
         matchedTask = Number(picker.value);
@@ -114,7 +125,8 @@ const renderBenchmark = (() => {
         });
         chart.querySelector('.wall-label').textContent = average ? t('Mean wall time','平均总用时') : t('Wall time','总用时');
         chart.querySelectorAll('.time-row').forEach((row,i) => {
-          const [duration, ok] = average ? [parseFloat(rows[i][3]),1] : matched[i][matchedTask];
+          const [duration, ok, calls] = average ? [parseFloat(rows[i][3]),1,Number(rows[i][4])] : matched[i][matchedTask];
+          row.querySelector('.calls').textContent = t(calls + (calls === 1 ? ' call' : ' calls'), calls + ' 次调用');
           const bar = row.querySelector('i');
           bar.classList.toggle('miss', !ok);
           bar.style.width = duration / 70 * 100 + '%';
@@ -128,7 +140,7 @@ const renderBenchmark = (() => {
           row.querySelector('.study-time').textContent = seconds(duration);
         });
         chart.querySelector('.trial-note').textContent = average
-          ? t('Mean times include all ten attempts, including failures.', '平均用时计入全部 10 次尝试，包括失败任务。')
+          ? t('Each average covers all ten runs.', '每组平均用时按全部 10 次运行计算。')
           : description(matchedTask);
       };
       picker.value = String(matchedTask);

@@ -426,10 +426,10 @@
   }
   const clips = new Map($$('.clip-player video').map(video => [video.id,connectClip(video)]));
   const tasksOnFilm = [
-    [1, 'One model call covers the reach, grasp and placement of the bowl on the plate.',
-        '一次模型调用规划伸手、抓碗和放到盘中的动作。'],
-    [3, 'The arm opens a drawer and turns a stove knob. The illustration isolates the drawer motion.',
-        '机械臂拉开抽屉并转动炉灶旋钮。三维示意单独展示拉开抽屉的动作。'],
+    [1, 'One model call plans the reach, grasp and placement.',
+        '模型一次规划好伸手、抓取、放置三步。'],
+    [3, 'The arm opens a drawer, then turns a stove knob.',
+        '机械臂先拉开抽屉，再转动炉灶旋钮。'],
     [4, 'The arm places the white mug on the left plate and the striped mug on the right.',
         '机械臂把白杯放到左盘，再把条纹杯放到右盘。']
   ];
@@ -446,21 +446,24 @@
   // reported separately, so the playhead is expressed as progress.
   const flow = $('#flow-seek'), flowPlay = $('#flow-play');
   const explanations = [
-    ['All three methods begin by planning the reach.', '三种方法都先规划伸手动作。'],
-    ['Streaming starts the reach while the model plans the grasp. Batch execution is still waiting.',
-     '流式规划已让机械臂伸向目标，模型仍在生成抓取动作。批量规划还在等待。'],
-    ['The full plan is now available. Batch execution can begin.', '完整计划已生成，批量规划现在才开始执行。'],
-    ['The streaming arm has finished placing the bowl. The batch arm is still moving.',
-     '采用流式规划的机械臂已放下碗，批量规划的机械臂还在运动。'],
-    ['Single-move planning needs a new model request for each move.',
-     '单步规划每执行一个动作，都要重新请求模型。'],
-    ['All three sequences are complete.', '三种方法均已完成示意动作。']
+    ['All three arms are waiting for the model to plan the reach.', '三组都在等模型规划第一步，伸手靠近碗。'],
+    ['RoboDive starts reaching while the model plans the grasp. The middle arm is still waiting for the full plan.',
+     'RoboDive 已经开始伸手，模型还在规划怎么抓。中间一组仍在等完整计划。'],
+    ['The top arm needs another call to plan the grasp. RoboDive already has that move and can grasp the bowl.',
+     '第一组要再次调用模型，询问怎么抓。RoboDive 已收到第二步动作，开始抓碗。'],
+    ['The middle arm can finally reach for the bowl. RoboDive has already reached it.',
+     '中间一组现在才开始伸手，RoboDive 已经够到了碗。'],
+    ['RoboDive has placed the bowl. The middle arm is still moving.',
+     'RoboDive 已把碗放到盘子上，中间一组还在运动。'],
+    ['Only the top arm is still working. Each move takes another model call.',
+     '只剩第一组还在继续。每做一个动作，都要再调用一次模型。'],
+    ['All three arms have placed the bowl.', '三组都完成了放碗动作。']
   ];
   let playing = false, lastStep = -1, flowFrame, lastTick;
   function paintFlow() {
     const pct = Number(flow.value)/10;
     $('.sequence').style.setProperty('--at',pct+'%');
-    const step = [22,40,52,70,100].filter(t => pct >= t).length;
+    const step = [22,32,40,52,70,100].filter(t => pct >= t).length;
     if (step!==lastStep) {
       $('#flow-note').textContent = text(...explanations[step]);
       flow.setAttribute('aria-valuetext', $('#flow-note').textContent);
@@ -493,20 +496,6 @@
   new IntersectionObserver(entries => {
     if (!entries[entries.length-1].isIntersecting) setFlow(false);
   }).observe($('.sequence'));
-
-  $('#copy').onclick = async () => {
-    const code = $('.example code');
-    try {
-      await navigator.clipboard.writeText(code.textContent);
-      $('#copy-status').textContent = text('Copied','已复制');
-    } catch {
-      const range = document.createRange();
-      range.selectNodeContents(code);
-      getSelection().removeAllRanges();
-      getSelection().addRange(range);
-      $('#copy-status').textContent = text('Selected. Use Ctrl+C or ⌘C to copy.','已选中。按 Ctrl+C 或 ⌘C 复制。');
-    }
-  };
 
   // The numeric project ID survives repository renames. Resolve it once on
   // link intent, then give every source link its canonical destination.
@@ -559,21 +548,29 @@
       ['LIBERO-10','7/10','70%','30.45 s','4.20'],
       [text('Overall','总体'),'33/40','82.5%','17.41 s','2.50']
     ];
+    const labels = $$('.lane-label');
     const methods = [
-      [text('Single move','单步规划'),'4/10','40%','55.03 s','11.40'],
-      [text('Batch planning','批量规划'),'9/10','90%','7.20 s','1.00'],
-      [text('Streaming','流式规划'),'10/10','100%','5.97 s','1.00']
-    ];
+      ['4/10','40%','55.03 s','11.40'],
+      ['9/10','90%','7.20 s','1.00'],
+      ['10/10','100%','5.97 s','1.00']
+    ].map((values,k) => [labels[k].querySelector('b').textContent, ...values]);
     const rows = ablation ? methods : suites;
-    const headers = [ablation ? text('Method','方法') : text('Suite','测试集'), text('Solved','完成数'),text('Success','完成率'),text('Mean time','平均用时'),text('Mean VLM turns','平均模型调用轮数')];
-    $('#summary').textContent = ablation ? text(
-      'We ran GPT-6.2 Astra with low reasoning effort, two RGB-D cameras and SAM 3. Each method ran once on each of the ten LIBERO-Spatial tasks, starting from the same positions.',
-      '项目使用 GPT-6.2 Astra（低推理强度）、双路 RGB-D 相机和 SAM 3。三种规划方法从相同初始状态出发，在 LIBERO-Spatial 的 10 个任务上各运行一次。'
+    $('#result-finding').textContent = ablation ? text(
+      'With one model call per task, waiting for the full plan took 7.20 seconds on average. RoboDive started as soon as the first move passed its checks and averaged 5.97 seconds, a 17.1% reduction.',
+      '同样每项只调用一次模型，等全部动作规划完再动，平均用时 7.20 秒。RoboDive 在第一步通过检查后就开始动，平均用时 5.97 秒，缩短了 17.1%。'
     ) : text(
-      'Each task ran once with two RGB-D cameras and SAM 3. The Spatial runs here are independent of the ten-task ablation.',
-      '每项任务测试一次，使用两台 RGB-D 相机和 SAM 3 感知环境。此处的空间任务与十项消融实验是两次独立运行。'
+      'RoboDive solved 33 of 40 tasks (82.5%) across four LIBERO suites.',
+      'RoboDive 在四个 LIBERO 测试集中完成了 40 项任务中的 33 项（82.5%）。'
     );
-    if (typeof renderBenchmark === 'function') renderBenchmark({rows, experiment: ablation, zh});
+    const headers = [ablation ? text('Method','方法') : text('Suite','测试集'), text('Solved','完成数'),text('Success','完成率'),text('Mean time','平均用时'),text('Mean model calls','平均模型调用次数')];
+    $('#summary').textContent = ablation ? text(
+      'We tested three configurations of RoboDive with GPT-6.2 Astra (low reasoning effort), two RGB-D cameras and SAM 3. Each ran once on the same ten tasks from identical starting positions.',
+      '我们用 GPT-6.2 Astra（低推理强度）、两台 RGB-D 相机和 SAM 3 测试了 RoboDive 的三种配置。每组从相同的初始位置出发，10 项任务各跑一次。'
+    ) : text(
+      'We ran each task once with two RGB-D cameras and SAM 3. The Spatial results come from a separate run.',
+      '每项任务运行一次，使用两台 RGB-D 相机和 SAM 3。空间任务的结果来自单独一轮测试。'
+    );
+    if (typeof renderBenchmark === 'function') renderBenchmark({rows, labels, experiment: ablation, zh});
     const table = $('#results table');
     table.replaceChildren();
     const head = table.createTHead().insertRow();
@@ -616,7 +613,6 @@
     if (viewer) viewer.labels();
     lastStep = -1;
     setFlow(playing);
-    $('#copy-status').textContent = '';
     describe();
     results(resultIndex);
   }
