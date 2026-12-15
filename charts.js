@@ -112,7 +112,7 @@ const renderBenchmark = (() => {
         else {
           const link = document.createElement('a');
           link.href = '#method';
-          link.textContent = i === 3 ? t('Full-duplex control','全双工控制') : t('Start when step 1 is ready', '第一步通过检查就动');
+          link.textContent = labels[i].querySelector('span').textContent;
           cell.append(link);
         }
       });

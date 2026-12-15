@@ -112,7 +112,7 @@
 }
 #chart .time-scale, #chart .time-row {
   display: grid;
-  grid-template-columns: 11.6rem 8rem 7.75rem minmax(0,1fr) 6rem;
+  grid-template-columns: 12.5rem 8rem 7.75rem minmax(0,1fr) 6rem;
   align-items: center;
   text-align: right;
 }
@@ -121,12 +121,12 @@
 #chart .outcome { font-weight: 530 }
 #chart .time-row.streaming { color: var(--signal) }
 #chart .time-row.duplex { color: var(--duplex) }
-#chart .duplex b, #chart .duplex .outcome { font-weight: 650 }
+#chart :is(.streaming,.duplex) :is(b,.outcome) { font-weight: 600 }
 #chart.time-bars small { color: var(--legend); font-size: .85rem; font-weight: 430; margin-left: .42rem }
 #chart .time-scale { color: var(--legend); font-size: .8rem; margin-bottom: .6rem }
 #chart .time-scale div { display: flex; justify-content: space-between }
 #chart .time-scale div span { display: flex; justify-content: center; width: 0 }
-#chart .method-name { display:grid; justify-items:start; text-align:left; row-gap:.28rem }
+#chart .method-name { display:grid; justify-items:start; text-align:left; row-gap:.28rem; padding-right:.6rem; text-wrap:balance }
 #chart .method-name > :last-child { font-size:.82rem }
 #chart .method-name .citation { color:var(--legend) }
 #chart .duplex .method-name a { color:var(--duplex) }
@@ -158,7 +158,7 @@
 #chart .study-row > span:first-child { text-align: left }
 #chart .study-labels { color: var(--legend); font-size: .8rem; border-bottom: 1px solid var(--hair) }
 @media (max-width: 900px) {
-  #chart .time-scale, #chart .time-row { grid-template-columns: 10rem 6.6rem 5.9rem minmax(0,1fr) 4.6rem; font-size: .9rem }
+  #chart .time-scale, #chart .time-row { grid-template-columns: 11.5rem 6.6rem 5.9rem minmax(0,1fr) 4.6rem; font-size: .9rem }
   #chart .method-name > :last-child { font-size:.77rem }
   #chart .time-scale { font-size: .75rem }
 }

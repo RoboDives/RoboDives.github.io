@@ -5,6 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>RoboDive — A Skydive-Style Full-Duplex Streaming Harness for Robotics</title>
   <meta name="description" content="RoboDive is a Skydive-style full-duplex streaming harness for robotics. See a robot arm change course in response to a new instruction, track a moving object and recover from a missed grasp.">
+  <link rel="canonical" href="https://robodives.github.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://robodives.github.io/">
+  <meta property="og:title" content="RoboDive — A Skydive-Style Full-Duplex Streaming Harness for Robotics">
+  <meta property="og:description" content="Watch RoboDive redirect a robot arm mid-reach, track a moving target and recover from a missed grasp.">
+  <meta property="og:image" content="https://robodives.github.io/assets/arm-0.webp">
+  <meta property="og:image:type" content="image/webp">
+  <meta property="og:image:width" content="672">
+  <meta property="og:image:height" content="672">
+  <meta property="og:image:alt" content="A blue point cloud of a robot arm reaching for an orange bowl.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="RoboDive — A Skydive-Style Full-Duplex Streaming Harness for Robotics">
+  <meta name="twitter:description" content="Watch RoboDive redirect a robot arm mid-reach, track a moving target and recover from a missed grasp.">
+  <meta name="twitter:image" content="https://robodives.github.io/assets/arm-0.webp">
+  <meta name="twitter:image:alt" content="A blue point cloud of a robot arm reaching for an orange bowl.">
   <meta name="theme-color" content="#eff5ff">
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="stylesheet" href="style.css">
@@ -160,7 +175,7 @@
             <span data-zh="8 次模型调用">8 model calls</span>
           </div>
           <div>
-            <span data-zh="流式执行">Streamed execution</span>
+            <span data-zh="RoboDive（半双工）">RoboDive (Half-Duplex)</span>
             <strong>6.61&thinsp;s</strong>
             <span data-zh="1 次模型调用">1 model call</span>
           </div>
@@ -178,13 +193,13 @@
         <p data-zh="同步回放两次运行的前 45 秒，包含规划等待时间。RoboDive 完成任务后，右侧画面定格。">The replay shows the first 45 seconds of both runs, including planning time. The right video holds its final frame when RoboDive finishes.</p>
         <a class="text-link" data-source="outputs/demos_v4/demo5_race_legacy_vs_skydive_summary.json" data-zh="运行日志">Run logs</a>
       </div>
-      <p class="comparison-note"><span data-zh="流式执行让机械臂提前动起来。全双工控制让它在运动中也能接收新指令。">Streaming lets the arm start early. Full-duplex control lets it respond to a new instruction while it moves.</span> <a href="#method" data-zh="对比四种控制方式">Compare four approaches</a></p>
+      <p class="comparison-note"><span data-zh="RoboDive 的两种模式都能边规划边执行。全双工模式还支持在机械臂运动中更改指令。">Both RoboDive modes let the arm move while the model plans. In full-duplex mode, you can also change the goal mid-motion.</span> <a href="#method" data-zh="对比四种控制方式">Compare four approaches</a></p>
     </section>
 
     <section id="method" aria-labelledby="method-heading">
       <div class="wrap">
         <h2 id="method-heading" data-zh="机械臂如何在运动中响应新指令？">How RoboDive changes course</h2>
-        <p class="lead" data-zh="RoboDive 的三个控制循环各自运行。控制器驱动机械臂，视觉系统跟踪目标，模型逐步生成动作。新指令到达时，系统根据最新画面和机械臂状态更新后续动作。">Three loops run independently. The controller moves the arm, the vision system tracks the target, and the model streams actions. When a new instruction arrives, RoboDive uses the latest camera views and arm state to revise the remaining moves.</p>
+        <p class="lead" data-zh="全双工模式下，RoboDive 的三个控制循环独立运行。控制器驱动机械臂，视觉系统跟踪目标，模型逐步生成动作。收到新指令后，RoboDive 根据最新画面和机械臂状态更新后续动作。">In full-duplex mode, three loops run independently. The controller moves the arm, the vision system tracks the target, and the model streams actions. When a new instruction arrives, RoboDive uses the latest camera views and arm state to revise the remaining moves.</p>
         <figure class="sequence" aria-labelledby="sequence-label">
           <figcaption>
             <span id="sequence-label" data-zh="动作顺序示意，时长不按比例">Illustrative timeline · not to scale</span>
@@ -212,7 +227,7 @@
               <i class="arm" style="--s:50" data-zh="抓取">Grasp</i>
               <i class="arm" style="--s:60" data-zh="放下">Place</i>
             </div>
-            <div class="lane-label"><b data-zh="流式执行">Streamed execution</b><span data-zh="第一步通过检查就伸手">Start when step 1 is ready</span></div>
+            <div class="lane-label"><b data-zh="RoboDive（半双工）">RoboDive (Half-Duplex)</b><span data-zh="第一步通过检查就伸手">Start when step 1 is ready</span></div>
             <div class="lane" aria-hidden="true">
               <i style="--s:0;--w:40"></i>
               <i class="arm" style="--s:22" data-zh="伸手">Reach</i>
@@ -220,7 +235,7 @@
               <i class="arm" style="--s:42" data-zh="放下">Place</i>
               <em></em>
             </div>
-            <div class="lane-label"><b>RoboDive</b><span data-zh="全双工控制，运动中可改指令">Full-duplex control</span></div>
+            <div class="lane-label"><b data-zh="RoboDive（全双工）">RoboDive (Full-Duplex)</b><span data-zh="运动中可更改指令">Change the goal mid-motion</span></div>
             <div class="lane duplex" aria-hidden="true">
               <i style="--s:0;--w:29"></i>
               <i class="arm" style="--s:22" data-zh="伸手">Reach</i>
@@ -247,7 +262,7 @@
           <div><dt data-zh="平均任务用时缩短">Less time per task</dt><dd>17.1<small>%</small></dd><dd data-zh="7.20 秒 → 5.97 秒">7.20 s → 5.97 s</dd></div>
         </dl>
         <div class="context">
-          <p data-zh="箭头从「全部规划完再动」指向「流式执行」。首条指令用时从请求模型算起，到控制器开始计算第一条指令为止。">Each arrow goes from “Full plan first” to “Streamed execution”. Time to first action starts at the model request and ends when the controller begins computing its first command.</p>
+          <p data-zh="箭头右侧是 RoboDive（半双工）的结果，左侧是「全部规划完再动」。首条指令用时从请求模型算起，到控制器开始计算第一条指令为止。">Each arrow goes from “Full plan first” to RoboDive (Half-Duplex). Time to first action starts at the model request and ends when the controller begins computing its first command.</p>
           <a class="text-link" data-source="src/async_clocks.py#L1-L15" data-ref="duplex" data-zh="全双工架构">Full-duplex architecture</a>
         </div>
       </div>

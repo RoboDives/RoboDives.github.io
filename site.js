@@ -3,8 +3,13 @@
   const $ = selector => document.querySelector(selector);
   const $$ = selector => [...document.querySelectorAll(selector)];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let zh = false;
-  try { zh = localStorage.getItem('skydive-language') === 'zh'; } catch {}
+  const englishTitle = document.title;
+  function prefersChinese() {
+    const lang = new URLSearchParams(location.search).get('lang');
+    if (lang === 'zh' || lang === 'en') return lang === 'zh';
+    try { return localStorage.getItem('skydive-language') === 'zh'; } catch { return false; }
+  }
+  let zh = prefersChinese();
   const text = (english, chinese) => zh ? chinese : english;
   const media = path => window.siteMedia?.[path] || path;
   function videoSource(video) {
@@ -486,16 +491,16 @@
   const explanations = [
     ['All four approaches start with the same question. How should the arm reach the bowl?',
      '四组都先规划如何伸手靠近黑碗。'],
-    ['Both streaming modes start the reach while the model plans the grasp. The second row waits for the full plan.',
-     '后两组已经伸手，模型仍在规划怎么抓。第二组还在等待完整计划。'],
-    ['In the last row, the destination changes from the cabinet to the plate. RoboDive revises the plan while the arm moves.',
-     '最后一组收到新指令，放置地点从木柜改为盘子。机械臂继续运动，RoboDive 同时更新计划。'],
-    ['The second arm starts reaching. RoboDive is already grasping the bowl and has a new destination.',
-     '第二组现在才开始伸手。RoboDive 正在抓碗，放置地点已经更新。'],
+    ['In both RoboDive modes, the arm reaches while the model plans the grasp. The second row waits for the full plan.',
+     'RoboDive 的两种模式都已经开始伸手，模型仍在规划怎么抓。第二组还在等待完整计划。'],
+    ['In the last row, RoboDive (Full-Duplex) receives a new instruction to place the bowl on the plate. The arm keeps moving.',
+     '最后一组的 RoboDive（全双工）收到新指令，放置地点从木柜改为盘子。机械臂继续运动。'],
+    ['The second row starts the reach. Both RoboDive modes have reached the grasp, but only full-duplex mode has switched to the plate.',
+     '第二组开始伸手。RoboDive 的两种模式都已进入抓取阶段，只有全双工模式把目的地改成了盘子。'],
     ['The arm under full-duplex control follows the revised path to the plate.',
      '全双工控制下，机械臂沿更新后的路径把黑碗移向盘子。'],
-    ['RoboDive finishes at the new destination. The second arm is still carrying the bowl.',
-     'RoboDive 已把碗放在盘子上。第二组仍在搬运。'],
+    ['RoboDive (Full-Duplex) places the bowl on the plate. The second arm is still carrying the bowl.',
+     'RoboDive（全双工）已把碗放在盘子上。第二组仍在搬运。'],
     ['The first arm still needs a separate model call to place the bowl.',
      '第一组还要再调用一次模型，才能完成放置。'],
     ['All four runs have finished. In the last row, the robot followed the new instruction.',
@@ -539,44 +544,35 @@
     if (!entries[entries.length-1].isIntersecting) setFlow(false);
   }).observe($('.sequence'));
 
-  // The numeric project ID survives repository renames. Resolve it once on
-  // link intent, then give every source link its canonical destination.
+  // Links are usable immediately. Check the project ID once in case the repo moved.
   const sourceApi = 'https://api.github.com/repositories/1497469322';
   const revision = 'b3e3a49581b807c5d9843e55f0e26dc0f0fc6c46';
   const duplexRevision = '3b123c18b67e41334d9f00b2a2d4c562dc116b13';
-  let upstream, lookup;
+  let upstream = 'https://github.com/VisionChengzhuo/skydive-embodied-harness';
+  let lookupStarted = false;
   function destination(path,ref) {
-    if (!path || path.startsWith('#')) return (upstream || sourceApi)+path;
-    if (upstream) return upstream+'/blob/'+ref+'/'+path;
-    const [file,fragment] = path.split('#');
-    return sourceApi+'/contents/'+file+'?ref='+ref+(fragment ? '#'+fragment : '');
+    if (!path || path.startsWith('#')) return upstream+path;
+    return upstream+'/blob/'+ref+'/'+path;
   }
-  function resolveSource() {
-    if (upstream) return Promise.resolve();
-    if (!lookup) {
-      lookup = fetch(sourceApi, {referrerPolicy:'no-referrer',signal:AbortSignal.timeout(3500)})
-        .then(response => response.json()).then(repo => {
-          if (repo.id !== 1497469322 || !repo.html_url.startsWith('https://github.com/')) throw Error();
-          upstream = repo.html_url;
-          for (const a of $$('a[data-source]')) a.href = destination(a.dataset.source,a.dataset.ref);
-        }).catch(() => { lookup = null; });
+  async function resolveSource() {
+    if (lookupStarted) return;
+    lookupStarted = true;
+    try {
+      const response = await fetch(sourceApi, {referrerPolicy:'no-referrer',signal:AbortSignal.timeout(3500)});
+      if (!response.ok) return;
+      const repo = await response.json();
+      if (repo.id !== 1497469322 || !/^https:\/\/github\.com\/[\w-]+\/[\w.-]+$/.test(repo.html_url)) return;
+      upstream = repo.html_url;
+      for (const a of $$('a[data-source]')) a.href = destination(a.dataset.source,a.dataset.ref);
+    } catch {
+      // Keep the working GitHub links if the lookup times out or is unavailable.
     }
-    return lookup;
   }
   function sourceLink(link,path,ref=revision) {
     link.dataset.source = path;
     link.dataset.ref = ref;
     link.href = destination(path,ref);
-    link.onpointerenter = link.onfocus = resolveSource;
-    link.onclick = async event => {
-      if (upstream) return;
-      event.preventDefault();
-      const separate = link.target==='_blank' || event.ctrlKey || event.metaKey || event.shiftKey;
-      const tab = separate && window.open('about:blank','_blank');
-      if (tab) tab.opener = null;
-      await resolveSource();
-      (tab || window).location.assign(destination(path,ref));
-    };
+    link.onpointerenter = link.onfocus = link.onclick = resolveSource;
   }
   for (const link of $$('a[data-source]')) {
     sourceLink(link,link.dataset.source,link.dataset.ref === 'duplex' ? duplexRevision : revision);
@@ -603,17 +599,29 @@
       ['10/10','100%','7.76 s','1.00']
     ].map((values,k) => [labels[k].querySelector('b').textContent, ...values]);
     const rows = ablation ? methods : suites;
-    $('#result-finding').textContent = ablation ? text(
-      'RoboDive solved all ten tasks in both streaming modes. Streamed execution averaged 5.97 seconds per task. Full-duplex control, which lets you redirect the arm as it moves, averaged 7.76 seconds.',
-      'RoboDive 的两种流式模式均完成了 10 项任务。流式执行平均用时 5.97 秒。全双工控制支持中途更改指令，平均用时 7.76 秒。'
-    ) : text(
+    const finding = $('#result-finding');
+    if (ablation) {
+      const modeNames = methods.slice(2).map(([name]) => {
+        const span = document.createElement('span');
+        span.textContent = name;
+        return span;
+      });
+      finding.replaceChildren(
+        text('Both modes solved all ten tasks. ', '两种模式均完成了 10 项任务。'),
+        modeNames[0], text(' averaged 5.97 seconds per task. ', '平均用时 5.97 秒。'),
+        modeNames[1], text(
+          ' lets you redirect the arm as it moves. In a separate test, it averaged 7.76 seconds per task, 1.79 seconds longer.',
+          '支持在机械臂运动中随时更改指令，单独测试时平均用时 7.76 秒，比半双工多 1.79 秒。'
+        )
+      );
+    } else finding.textContent = text(
       'RoboDive solved 33 of 40 tasks (82.5%) across four LIBERO suites.',
       'RoboDive 在四个 LIBERO 测试集中完成了 40 项任务中的 33 项（82.5%）。'
     );
     const headers = [ablation ? text('Method','方法') : text('Suite','测试集'), text('Solved','完成数'),text('Success','完成率'),text('Mean time','平均用时'),text('Mean model calls','平均模型调用次数')];
     $('#summary').textContent = ablation ? text(
-      'All four configurations used GPT-6.2 Astra (low reasoning effort), two RGB-D cameras and SAM 3. Each ran once per task from the same starting positions. We tested full-duplex control separately.',
-      '四组测试均使用 GPT-6.2 Astra（低推理强度）、两台 RGB-D 相机和 SAM 3。每组从相同的初始位置出发，每项任务运行一次。全双工模式单独测试。'
+      'All four configurations used GPT-6.2 Astra (low reasoning effort), two RGB-D cameras and SAM 3. Each ran once per task from the same starting positions.',
+      '四组测试均使用 GPT-6.2 Astra（低推理强度）、两台 RGB-D 相机和 SAM 3。每组从相同的初始位置出发，每项任务运行一次。'
     ) : text(
       'We ran each task once with two RGB-D cameras and SAM 3. The Spatial results come from a separate run.',
       '每项任务运行一次，使用两台 RGB-D 相机和 SAM 3。空间任务的结果来自单独一轮测试。'
@@ -648,6 +656,7 @@
   const language = $('#language');
   function translate() {
     document.documentElement.lang = zh ? 'zh-CN' : 'en';
+    document.title = text(englishTitle, 'RoboDive — 面向机器人的 Skydive 式全双工流式执行框架');
     label(language, text('切换到中文','Switch to English'));
     language.querySelector('span').textContent = text('中','EN');
     $$('[data-zh]').forEach(el => {
@@ -671,9 +680,20 @@
   }
   language.onclick = () => {
     zh = !zh;
-    try { localStorage.setItem('skydive-language', zh ? 'zh' : 'en'); } catch {}
+    const lang = zh ? 'zh' : 'en';
+    try { localStorage.setItem('skydive-language', lang); } catch {}
+    const url = new URL(location.href);
+    url.searchParams.set('lang',lang);
+    // Some browsers restrict URL changes when opening the offline file.
+    try { history.replaceState(history.state, '', url.href); } catch {}
     translate();
   };
+  addEventListener('popstate', () => {
+    const next = prefersChinese();
+    if (next === zh) return;
+    zh = next;
+    translate();
+  });
   translate();
   showPhoto(0);
 })();

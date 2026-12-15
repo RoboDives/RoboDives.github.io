@@ -98,13 +98,13 @@ h1 { font-size:min(8.5vw,14svh,11rem); letter-spacing:-.055em; margin-left:-.04e
 section.wrap { margin-block: var(--section-gap) }
 section.introduction { margin-top: clamp(3.7rem,6.3vw,7rem) }
 /* One simulation clock for both controllers. */
-.section-title,.methods,.methods div,.race-controls,.context { display:flex; align-items:center }
+.section-title,.methods,.race-controls,.context { display:flex; align-items:center }
 .section-title,.context { gap:1rem; justify-content:space-between }
 .speed { color:#204cc0; font-size:1.1rem; font-weight:560; letter-spacing:-.02em }
 .instruction { color:var(--body); font-size:clamp(1.05rem,1.55vw,1.3rem); margin-block:1rem 2.35rem; line-height:1.42 }
-.methods { gap:2.3%; margin-bottom:.8rem }
-.methods div { flex:1; flex-wrap:wrap; gap:.5rem .7rem; border-top:1px solid var(--hair); padding-top:.85rem; line-height:1.25 }
-.methods span:first-child { font-weight:590; font-size:1.05rem }
+.methods { gap:2.3%; margin-bottom:.8rem; align-items:stretch }
+.methods div { flex:1; display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:.5rem .7rem; border-top:1px solid var(--hair); padding-top:.85rem; line-height:1.25 }
+.methods span:first-child { font-weight:590; font-size:1.05rem; text-wrap:balance }
 .methods strong { margin-left:auto; font-size:1.35rem; font-variant-numeric:tabular-nums; font-weight:550 }
 .methods div:nth-child(2) :is(span:first-child,strong) { color:#2459dd }
 .methods span:last-child { font-size:.89rem; color:var(--gray); white-space:nowrap }
@@ -128,13 +128,14 @@ section.introduction { margin-top: clamp(3.7rem,6.3vw,7rem) }
 .table-wrap summary { padding:.95rem 0; font-weight:520; cursor:pointer; width:fit-content }
 .table-wrap[open] summary { color:#2459dd }
 #path-toggle[aria-pressed=true] { color:#2459dd; background:#edf2ff }
-@media (max-width:900px) {
-  .methods span:last-child { flex-basis:100% }
+@media (max-width:1000px) {
+  .methods div { grid-template-columns:minmax(0,1fr) auto }
+  .methods span:last-child { grid-column:1/-1 }
 }
 @media (max-width:660px) {
   .section-title,.context { flex-direction:column; align-items:start; gap:.6rem }
   .speed { font-size:1rem }
-  .methods div { display:grid; align-items:start; gap:.25rem; padding-top:.6rem }
+  .methods div { grid-template-columns:1fr; grid-template-rows:1fr auto auto; align-items:start; gap:.25rem; padding-top:.6rem }
   .methods strong { margin-left:0; font-size:1.36rem }
   .methods span:first-child { font-size:.9rem }
   .methods span:last-child { font-size:.83rem }
@@ -146,7 +147,7 @@ section.introduction { margin-top: clamp(3.7rem,6.3vw,7rem) }
 @media (max-height:520px) and (orientation:landscape) {
   #comparison.expanded { padding:.25rem }
   #comparison.expanded .methods { margin-bottom:.25rem }
-  #comparison.expanded .methods div { display:flex; padding:0; border-top:none }
+  #comparison.expanded .methods div { grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto; align-items:center; padding:0; border-top:none }
   #comparison.expanded .methods span:last-child { display:none }
   #comparison.expanded #race { max-height:calc(100svh - 6rem) }
   #comparison.expanded>* { width:min(100%,calc((100svh - 6rem)*3.135)) }
@@ -180,6 +181,7 @@ body:has(.expanded) { overflow: hidden }
 .views button { font-size: .9rem; padding-block: .4rem }
 .hint { color: var(--gray); font-size: .9rem; line-height: 1.55; margin-top: 1.25rem; text-wrap: balance }
 .result-switch { justify-content: start; margin-top: 2.2rem; border-bottom: 1px solid var(--hair); gap: 1.8rem }
+#result-finding span { white-space:nowrap }
 .analysis { max-width: 49rem; margin: 1.75rem 0 2rem }
 table { width: 100%; border-collapse: collapse; text-align: right; font-variant-numeric: tabular-nums }
 td,th { border-bottom: 1px solid var(--hair); padding: 1.25rem .65rem; font-weight: 470 }
@@ -396,7 +398,7 @@ video { display: block; width: 100%; background: #121524 }
 .key span:last-child::before { background:#ffcb80; width:.68rem; height:.68rem; transform:rotate(45deg) }
 .tracks-grid { display:grid; grid-template-columns: var(--label-width) minmax(0,1fr); border-block:1px solid var(--rule) }
 .lane-label { display: flex; flex-direction:column; justify-content: center; gap:.3rem; padding-right:1rem }
-.lane-label b { font-size:1.09rem; font-weight:540 }
+.lane-label b { font-size:1.09rem; font-weight:540; text-wrap:balance }
 .lane-label span { font-size:.89rem; color:#c4d6ed; line-height:1.3; text-wrap:balance }
 .lane-label .citation,.lane-label .citation span { font-size:.81rem }
 .lane-label a { color:#a5dbff; text-decoration:underline; text-underline-offset:.17em; text-decoration-color:#a5dbff75 }
@@ -450,6 +452,7 @@ video { display: block; width: 100%; background: #121524 }
 @media (max-width: 980px) {
   .nav nav { gap:1.25rem; margin-right:1.5rem }
   .sequence { --label-width:12rem }
+  .lane-label b { font-size:1rem }
 }
 @media (max-width: 920px) {
   .motion-pair { grid-template-columns: minmax(0,1fr); max-width:38rem; margin-inline:auto; gap:2rem }
@@ -484,7 +487,6 @@ video { display: block; width: 100%; background: #121524 }
   .lane-label { display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:.25rem .6rem; padding:1rem 0 .7rem; min-height:0 }
   .lane-label > span { grid-column:1/-1 }
   .lane-label .citation { grid-column:2; grid-row:1; white-space:nowrap }
-  .lane-label b { font-size:1rem }
   .lane-label span { font-size:.8rem }
   .lane { min-height:3.6rem; margin-bottom:.65rem }
   .lane.duplex { min-height:4.95rem; padding-top:.4rem }
