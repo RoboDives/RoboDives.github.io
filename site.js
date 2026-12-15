@@ -347,8 +347,33 @@
     startRace();
   };
 
-  // Keep the two perturbation trials separate. The three other recordings
-  // follow the selected 3D task, but have their own clocks.
+  // These are timestamps in the recorded clip, not controller latencies.
+  const redirectVideo = $('#override');
+  const directions = $$('.directions li');
+  const redirectNotes = [
+    ['The arm reaches for the bowl. The original path leads to the cabinet.',
+     '机械臂伸向黑碗。原计划的终点在木柜上。'],
+    ['RoboDive receives a new instruction and updates the plan while the arm moves.',
+     'RoboDive 收到新指令，在机械臂运动中更新计划。'],
+    ['The gripper follows the revised path toward the plate.',
+     '机械臂沿更新后的路径把黑碗移向盘子。'],
+    ['The bowl lands on the plate, following the revised instruction.',
+     '机械臂按新指令把黑碗放到了盘子上。']
+  ];
+  let redirectPhase = -1;
+  function showDirection(time) {
+    $('#override-time').value = time.toFixed(2)+' s';
+    const phase = time < 3.90 ? 0 : time < 5.25 ? 1 : time < 9.35 ? 2 : 3;
+    if (phase === redirectPhase) return;
+    redirectPhase = phase;
+    directions.forEach((item,i) => {
+      if (i === (phase ? 1 : 0)) item.setAttribute('aria-current','step');
+      else item.removeAttribute('aria-current');
+    });
+    $('#redirect-note').textContent = text(...redirectNotes[phase]);
+  }
+
+  // Each clip owns its playback clock and viewport observer.
   function connectClip(video) {
     const stream = player(video);
     const container = video.parentElement;
@@ -364,10 +389,11 @@
     }
     function progress() {
       cancelAnimationFrame(frame);
-      const duration = video.duration || 1;
+      const duration = video.duration || (video === redirectVideo ? 10.35 : 1);
       seek.max = duration;
       seek.value = video.currentTime;
       seek.style.setProperty('--pct', video.currentTime / duration * 100 + '%');
+      if (video === redirectVideo) showDirection(video.currentTime);
       if (!video.paused && !document.hidden) frame = requestAnimationFrame(progress);
     }
     seek.oninput = () => { stream.prepare(); video.currentTime = Number(seek.value); progress(); };
@@ -422,9 +448,21 @@
       resume = !reduce.matches && !conserve;
       sync();
     }
-    return {labels,change};
+    function restart() {
+      clearTimeout(timer);
+      resume = true;
+      stream.prepare();
+      video.currentTime = 0;
+      stream.play();
+    }
+    return {labels,change,prepare:stream.prepare,restart};
   }
   const clips = new Map($$('.clip-player video').map(video => [video.id,connectClip(video)]));
+  const demoLink = $('#watch-demo');
+  const firstDemo = clips.get('override');
+  demoLink.addEventListener('pointerenter',firstDemo.prepare);
+  demoLink.addEventListener('focus',firstDemo.prepare);
+  demoLink.addEventListener('click',firstDemo.restart);
   const tasksOnFilm = [
     [1, 'One model call plans the reach, grasp and placement.',
         '模型一次规划好伸手、抓取、放置三步。'],
@@ -442,28 +480,32 @@
     clips.forEach(clip => clip.labels());
   }
 
-  // The three lanes illustrate ordering only. All measured times are
+  // The four lanes illustrate ordering only. All measured times are
   // reported separately, so the playhead is expressed as progress.
   const flow = $('#flow-seek'), flowPlay = $('#flow-play');
   const explanations = [
-    ['All three arms are waiting for the model to plan the reach.', '三组都在等模型规划第一步，伸手靠近碗。'],
-    ['RoboDive starts reaching while the model plans the grasp. The middle arm is still waiting for the full plan.',
-     'RoboDive 已经开始伸手，模型还在规划怎么抓。中间一组仍在等完整计划。'],
-    ['The top arm needs another call to plan the grasp. RoboDive already has that move and can grasp the bowl.',
-     '第一组要再次调用模型，询问怎么抓。RoboDive 已收到第二步动作，开始抓碗。'],
-    ['The middle arm can finally reach for the bowl. RoboDive has already reached it.',
-     '中间一组现在才开始伸手，RoboDive 已经够到了碗。'],
-    ['RoboDive has placed the bowl. The middle arm is still moving.',
-     'RoboDive 已把碗放到盘子上，中间一组还在运动。'],
-    ['Only the top arm is still working. Each move takes another model call.',
-     '只剩第一组还在继续。每做一个动作，都要再调用一次模型。'],
-    ['All three arms have placed the bowl.', '三组都完成了放碗动作。']
+    ['All four approaches start with the same question. How should the arm reach the bowl?',
+     '四组都先规划如何伸手靠近黑碗。'],
+    ['Both streaming modes start the reach while the model plans the grasp. The second row waits for the full plan.',
+     '后两组已经伸手，模型仍在规划怎么抓。第二组还在等待完整计划。'],
+    ['In the last row, the destination changes from the cabinet to the plate. RoboDive revises the plan while the arm moves.',
+     '最后一组收到新指令，放置地点从木柜改为盘子。机械臂继续运动，RoboDive 同时更新计划。'],
+    ['The second arm starts reaching. RoboDive is already grasping the bowl and has a new destination.',
+     '第二组现在才开始伸手。RoboDive 正在抓碗，放置地点已经更新。'],
+    ['The arm under full-duplex control follows the revised path to the plate.',
+     '全双工控制下，机械臂沿更新后的路径把黑碗移向盘子。'],
+    ['RoboDive finishes at the new destination. The second arm is still carrying the bowl.',
+     'RoboDive 已把碗放在盘子上。第二组仍在搬运。'],
+    ['The first arm still needs a separate model call to place the bowl.',
+     '第一组还要再调用一次模型，才能完成放置。'],
+    ['All four runs have finished. In the last row, the robot followed the new instruction.',
+     '四组都已完成。最后一组执行了中途收到的新指令。']
   ];
   let playing = false, lastStep = -1, flowFrame, lastTick;
   function paintFlow() {
     const pct = Number(flow.value)/10;
     $('.sequence').style.setProperty('--at',pct+'%');
-    const step = [22,32,40,52,70,100].filter(t => pct >= t).length;
+    const step = [22,29,40,42,60,70,100].filter(t => pct >= t).length;
     if (step!==lastStep) {
       $('#flow-note').textContent = text(...explanations[step]);
       flow.setAttribute('aria-valuetext', $('#flow-note').textContent);
@@ -501,11 +543,13 @@
   // link intent, then give every source link its canonical destination.
   const sourceApi = 'https://api.github.com/repositories/1497469322';
   const revision = 'b3e3a49581b807c5d9843e55f0e26dc0f0fc6c46';
+  const duplexRevision = '3b123c18b67e41334d9f00b2a2d4c562dc116b13';
   let upstream, lookup;
-  function destination(path) {
-    const file = path && !path.startsWith('#');
-    if (upstream) return upstream + (file ? '/blob/'+revision+'/'+path : path);
-    return file ? sourceApi+'/contents/'+path+'?ref='+revision : sourceApi+path;
+  function destination(path,ref) {
+    if (!path || path.startsWith('#')) return (upstream || sourceApi)+path;
+    if (upstream) return upstream+'/blob/'+ref+'/'+path;
+    const [file,fragment] = path.split('#');
+    return sourceApi+'/contents/'+file+'?ref='+ref+(fragment ? '#'+fragment : '');
   }
   function resolveSource() {
     if (upstream) return Promise.resolve();
@@ -514,14 +558,15 @@
         .then(response => response.json()).then(repo => {
           if (repo.id !== 1497469322 || !repo.html_url.startsWith('https://github.com/')) throw Error();
           upstream = repo.html_url;
-          for (const a of $$('a[data-source]')) a.href = destination(a.dataset.source);
+          for (const a of $$('a[data-source]')) a.href = destination(a.dataset.source,a.dataset.ref);
         }).catch(() => { lookup = null; });
     }
     return lookup;
   }
-  function sourceLink(link,path) {
+  function sourceLink(link,path,ref=revision) {
     link.dataset.source = path;
-    link.href = destination(path);
+    link.dataset.ref = ref;
+    link.href = destination(path,ref);
     link.onpointerenter = link.onfocus = resolveSource;
     link.onclick = async event => {
       if (upstream) return;
@@ -530,10 +575,12 @@
       const tab = separate && window.open('about:blank','_blank');
       if (tab) tab.opener = null;
       await resolveSource();
-      (tab || window).location.assign(destination(path));
+      (tab || window).location.assign(destination(path,ref));
     };
   }
-  for (const link of $$('a[data-source]')) sourceLink(link, link.dataset.source);
+  for (const link of $$('a[data-source]')) {
+    sourceLink(link,link.dataset.source,link.dataset.ref === 'duplex' ? duplexRevision : revision);
+  }
 
   const comparisons = $$('.result-switch button');
   let resultIndex = 0;
@@ -552,20 +599,21 @@
     const methods = [
       ['4/10','40%','55.03 s','11.40'],
       ['9/10','90%','7.20 s','1.00'],
-      ['10/10','100%','5.97 s','1.00']
+      ['10/10','100%','5.97 s','1.00'],
+      ['10/10','100%','7.76 s','1.00']
     ].map((values,k) => [labels[k].querySelector('b').textContent, ...values]);
     const rows = ablation ? methods : suites;
     $('#result-finding').textContent = ablation ? text(
-      'With one model call per task, waiting for the full plan took 7.20 seconds on average. RoboDive started as soon as the first move passed its checks and averaged 5.97 seconds, a 17.1% reduction.',
-      '同样每项只调用一次模型，等全部动作规划完再动，平均用时 7.20 秒。RoboDive 在第一步通过检查后就开始动，平均用时 5.97 秒，缩短了 17.1%。'
+      'RoboDive solved all ten tasks in both streaming modes. Streamed execution averaged 5.97 seconds per task. Full-duplex control, which lets you redirect the arm as it moves, averaged 7.76 seconds.',
+      'RoboDive 的两种流式模式均完成了 10 项任务。流式执行平均用时 5.97 秒。全双工控制支持中途更改指令，平均用时 7.76 秒。'
     ) : text(
       'RoboDive solved 33 of 40 tasks (82.5%) across four LIBERO suites.',
       'RoboDive 在四个 LIBERO 测试集中完成了 40 项任务中的 33 项（82.5%）。'
     );
     const headers = [ablation ? text('Method','方法') : text('Suite','测试集'), text('Solved','完成数'),text('Success','完成率'),text('Mean time','平均用时'),text('Mean model calls','平均模型调用次数')];
     $('#summary').textContent = ablation ? text(
-      'We tested three configurations of RoboDive with GPT-6.2 Astra (low reasoning effort), two RGB-D cameras and SAM 3. Each ran once on the same ten tasks from identical starting positions.',
-      '我们用 GPT-6.2 Astra（低推理强度）、两台 RGB-D 相机和 SAM 3 测试了 RoboDive 的三种配置。每组从相同的初始位置出发，10 项任务各跑一次。'
+      'All four configurations used GPT-6.2 Astra (low reasoning effort), two RGB-D cameras and SAM 3. Each ran once per task from the same starting positions. We tested full-duplex control separately.',
+      '四组测试均使用 GPT-6.2 Astra（低推理强度）、两台 RGB-D 相机和 SAM 3。每组从相同的初始位置出发，每项任务运行一次。全双工模式单独测试。'
     ) : text(
       'We ran each task once with two RGB-D cameras and SAM 3. The Spatial results come from a separate run.',
       '每项任务运行一次，使用两台 RGB-D 相机和 SAM 3。空间任务的结果来自单独一轮测试。'
@@ -591,6 +639,9 @@
     }
     const dir = ablation ? 'ablation_v4_streaming' : 'bench_v4_6_streaming';
     sourceLink($('#report'), 'outputs/' + dir + '/report.md');
+    const duplexReport = $('#duplex-report');
+    duplexReport.hidden = !ablation;
+    if (ablation) sourceLink(duplexReport, 'outputs/ablation/report.md', duplexRevision);
   }
   comparisons.forEach((b,i) => b.onclick = () => results(i));
 
@@ -613,6 +664,8 @@
     if (viewer) viewer.labels();
     lastStep = -1;
     setFlow(playing);
+    redirectPhase = -1;
+    showDirection(redirectVideo.currentTime);
     describe();
     results(resultIndex);
   }

@@ -21,8 +21,9 @@ async function createCover(canvas) {
   let seed = 23178;
   const random = () => (seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
 
-  // A dark depth pass keeps the surface samples on the far side out of view.
+  // A shaded core occludes the far-side samples and defines the silhouette.
   const base = new T.ShaderMaterial({
+    uniforms:{accent:{value:0}},
     vertexShader: `
       varying vec3 n;
       void main(){
@@ -30,12 +31,14 @@ async function createCover(canvas) {
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader: `
+      uniform float accent;
       varying vec3 n;
       void main(){
         vec3 d = normalize(n);
-        float rim = pow(1.-abs(d.z),3.);
-        float k = max(0.,dot(d,vec3(-.4,.8,.4)));
-        gl_FragColor=vec4(vec3(.02,.051,.145)+vec3(.15,.22,.35)*k+rim*vec3(.06,.15,.35),1.);
+        float key = max(0.,dot(d,normalize(vec3(-.58,.72,.39))));
+        vec3 blue = mix(vec3(.024,.09,.208),vec3(.135,.339,.737),key);
+        vec3 amber = mix(vec3(.46,.115,.025),vec3(1.,.42,.045),key);
+        gl_FragColor=vec4(mix(blue,amber,accent),1.);
       }`
   });
   const speckle = new T.ShaderMaterial({
@@ -49,12 +52,14 @@ async function createCover(canvas) {
       varying vec4 ink;
       void main(){
         vec3 n=normalize(normalMatrix*normal);
-        float rim=pow(1.-abs(n.z),2.);
-        float key=max(0.,dot(n,normalize(vec3(-.65,.7,.43))));
-        float tone=clamp((.45+.65*key+.24*rim)*intensity*(.72+.6*grain),0.,1.);
-        vec3 c=mix(vec3(.12,.32,.89),vec3(.82,.935,1.),smoothstep(.15,.89,tone));
-        c=mix(c,mix(vec3(.91,.3,.09),vec3(1.,.87,.53),tone),accent);
-        ink=vec4(c+vec3(.18)*rim,clamp(tone*1.28+.08+rim*.6,0.,1.));
+        float edge=smoothstep(.02,.31,abs(n.z));
+        float key=max(0.,dot(n,normalize(vec3(-.58,.72,.39))));
+        float tone=(.37+.65*key)*intensity*(.67+.63*grain);
+        vec3 blue=mix(vec3(.055,.155,.42),vec3(.18,.48,.93),smoothstep(.05,.54,tone));
+        blue=mix(blue,vec3(.83,.938,1.),smoothstep(.41,.9,tone));
+        vec3 amber=mix(vec3(.98,.28,.02),vec3(1.,.85,.42),smoothstep(.19,.92,tone));
+        vec3 c=mix(blue,amber,accent);
+        ink=vec4(c*(.65+.35*edge),min(1.,.57+tone));
         vec4 p=modelViewMatrix*vec4(position,1.);
         p.z+=.0014;
         gl_Position=projectionMatrix*p;
@@ -67,6 +72,8 @@ async function createCover(canvas) {
         gl_FragColor=vec4(ink.rgb,ink.a*(1.-smoothstep(.24,.51,r)));
       }`
   });
+  const targetBase = base.clone();
+  targetBase.uniforms.accent.value = 1;
   const accent = speckle.clone();
   accent.uniforms.pointSize = pointSize;
   accent.uniforms.accent.value = 1;
@@ -119,8 +126,9 @@ async function createCover(canvas) {
     sampled.setAttribute('normal',new T.BufferAttribute(normals,3));
     sampled.setAttribute('intensity',new T.BufferAttribute(intensity,1));
     sampled.setAttribute('grain',new T.BufferAttribute(grain,1));
-    mesh.material = base;
-    mesh.add(new T.Points(sampled,targets.has(mesh) ? accent : speckle));
+    const isTarget = targets.has(mesh);
+    mesh.material = isTarget ? targetBase : base;
+    mesh.add(new T.Points(sampled,isTarget ? accent : speckle));
   }
   let slice = performance.now();
   for (const obj of objects) {
@@ -131,7 +139,7 @@ async function createCover(canvas) {
     }
   }
 
-  // Ground samples are spaced 10 mm apart. An occasional brighter point
+  // Ground samples are spaced 10 mm apart. An occasional larger point
   // marks a 100 mm intersection.
   const plane = new T.BufferGeometry(), floor = [], levels = [];
   for(let i=-115; i<=175; i++) for(let j=-120; j<=150; j++) {
@@ -146,22 +154,64 @@ async function createCover(canvas) {
     vertexShader:`
       attribute float level; varying float v; uniform float pointSize;
       void main(){
-        v=level; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        float edge=max(abs(gl_Position.x),abs(gl_Position.y));
+        v=level*(1.-smoothstep(.64,1.,edge));
         gl_PointSize=pointSize*max(.53,1.75*level);
       }`,
     fragmentShader:`
       varying float v;
-      void main(){gl_FragColor=vec4(.32,.57,1.,v*.79*(1.-smoothstep(.17,.52,length(gl_PointCoord-.5))));}`
+      void main(){gl_FragColor=vec4(.075,.29,.77,v*.55*(1.-smoothstep(.17,.52,length(gl_PointCoord-.5))));}`
   })));
+
+  // Project a soft footprint onto the work surface. It spreads and fades
+  // with height as the gripper lifts a bowl or cup.
+  const patch = new T.PlaneGeometry(2,2);
+  const shade = new T.ShaderMaterial({
+    depthWrite:false, transparent:true,
+    vertexShader:`
+      varying vec2 p;
+      varying float opacity;
+      varying vec2 clip;
+      void main(){
+        p=position.xy;
+        vec4 world=modelMatrix*vec4(position,1.);
+        opacity=.25/(1.+10.*world.z);
+        world.xy+=.36*world.z*p;
+        world.z=-.0005;
+        gl_Position=projectionMatrix*viewMatrix*world;
+        clip=gl_Position.xy;
+      }`,
+    fragmentShader:`
+      varying vec2 p;
+      varying float opacity;
+      varying vec2 clip;
+      void main(){
+        float r=dot(p,p);
+        float fade=1.-smoothstep(.86,1.,max(abs(clip.x),abs(clip.y)));
+        gl_FragColor=vec4(.01,.17,.39,opacity*fade*max(0.,exp(-5.*r)-.007));
+      }`
+  });
+  function shadow(parent,radius,x=0){
+    const spot = new T.Mesh(patch,shade);
+    spot.scale.set(radius,radius,1);
+    spot.position.x=x;
+    parent.add(spot);
+  }
+  shadow(scene,.24);
+  for (const layout of layouts) for (const item of layout.children) {
+    if (item===drawer.parent) shadow(item,.39,.136);
+    else shadow(item,targets.has(item) ? .125 : .20);
+  }
 
   const paths = layouts.map((parent,i) => {
     const vertices = trajectory(i);
     const geo = new T.BufferGeometry().setFromPoints(vertices);
-    const line = new T.Line(geo,new T.LineDashedMaterial({color:0xd7ecff,dashSize:.009,gapSize:.006,transparent:true,opacity:.82}));
+    const line = new T.Line(geo,new T.LineDashedMaterial({color:0x1d4296,dashSize:.009,gapSize:.006,transparent:true,opacity:.94}));
     line.computeLineDistances();
-    const covered = new T.Line(geo.clone(),new T.LineBasicMaterial({color:0xffba60}));
+    const covered = new T.Line(geo.clone(),new T.LineBasicMaterial({color:0xe75411}));
     parent.add(line,covered);
-    const locator = new T.Mesh(new T.SphereGeometry(.0055,16,12),new T.MeshBasicMaterial({color:0xffc06d}));
+    const locator = new T.Mesh(new T.SphereGeometry(.0055,16,12),new T.MeshBasicMaterial({color:0xfb6619}));
     parent.add(locator);
     return {vertices,covered,locator};
   });
@@ -174,7 +224,9 @@ async function createCover(canvas) {
     const width = Math.round(w*ratio), height = Math.round(h*ratio);
     if (center && canvas.width===width && canvas.height===height) return false;
     renderer.setSize(width,height,false);
-    const aspect = w/h, portrait = aspect < 1.15;
+    // The stacked layout gives the canvas only part of the hero height.
+    // Match the layout breakpoint to keep the arm aligned with its poster.
+    const aspect = w/h, portrait = matchMedia('(max-aspect-ratio: 23/20)').matches;
     viewHeight = portrait ? Math.max(1.1,1.09/aspect) : Math.max(1.12,1.84/aspect);
     viewWidth = viewHeight*aspect;
     const left = portrait ? .50 : .728;

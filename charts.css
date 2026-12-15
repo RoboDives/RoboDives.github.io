@@ -1,8 +1,9 @@
 /* The chart uses the same time scale across all rows in a comparison. */
 #chart {
   --signal: #2459dd;
-  --legend: #555962;
-  --plot-rule: #e7e9ee;
+  --duplex: #116962;
+  --legend: var(--gray);
+  --plot-rule: var(--hair);
   --max-diameter: clamp(2.35rem,4.8vw,3.5rem);
   --grid-columns: 9.5rem repeat(10,minmax(0,1fr)) 5.5rem;
   font-variant-numeric: tabular-nums;
@@ -119,12 +120,16 @@
 #chart .calls { font-variant-numeric: tabular-nums }
 #chart .outcome { font-weight: 530 }
 #chart .time-row.streaming { color: var(--signal) }
+#chart .time-row.duplex { color: var(--duplex) }
+#chart .duplex b, #chart .duplex .outcome { font-weight: 650 }
 #chart.time-bars small { color: var(--legend); font-size: .85rem; font-weight: 430; margin-left: .42rem }
 #chart .time-scale { color: var(--legend); font-size: .8rem; margin-bottom: .6rem }
 #chart .time-scale div { display: flex; justify-content: space-between }
 #chart .time-scale div span { display: flex; justify-content: center; width: 0 }
 #chart .method-name { display:grid; justify-items:start; text-align:left; row-gap:.28rem }
-#chart .method-name > :last-child { color:var(--legend); font-size:.82rem }
+#chart .method-name > :last-child { font-size:.82rem }
+#chart .method-name .citation { color:var(--legend) }
+#chart .duplex .method-name a { color:var(--duplex) }
 #chart .method-name a { color: var(--signal); text-underline-offset:.17em; text-decoration:underline; text-decoration-color:color-mix(in srgb, currentColor 42%, transparent) }
 #chart .method-name a:hover { text-decoration-color:currentColor }
 #chart .time-track {
@@ -137,10 +142,10 @@
 #chart .time-track i {
   display: block;
   height: 1.1rem;
-  background: #373b43;
+  background: currentColor;
   transition: width .42s cubic-bezier(.19,1,.22,1);
 }
-#chart .streaming .time-track i { background: var(--signal) }
+#results .result-links { flex-wrap: wrap; row-gap: .75rem }
 #chart .trial-note { margin-top: 1rem; color: var(--legend); font-size: .925rem; line-height:1.5 }
 #chart .study { border-top: 1px solid var(--hair); padding-top: 1.4rem; margin-top: 2rem }
 #chart .study summary { cursor:pointer; width:fit-content; font-size:.96rem; font-weight:520 }

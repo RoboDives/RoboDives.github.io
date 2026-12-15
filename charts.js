@@ -1,4 +1,4 @@
-// Source commit b3e3a49581b807c5d9843e55f0e26dc0f0fc6c46.
+// Four suites and the first three control modes use b3e3a49581b807c5d9843e55f0e26dc0f0fc6c46.
 // Per-task tables use the report's task IDs, one trial per task.
 const renderBenchmark = (() => {
   // Time in seconds, model turns, success, task in English and Chinese.
@@ -44,12 +44,15 @@ const renderBenchmark = (() => {
     [14.2, 2, 1, "Put both moka pots on the stove.", "把两个摩卡壶放到炉灶上。"],
     [100.9, 10, 0, "Put the yellow and white mug in the microwave and close it.", "把黄白相间的杯子放进微波炉，关上炉门。"]
   ];
-  // Matched spatial tasks from episodes_index, ordered by method.
-  // Each entry is [time in seconds, success, model calls].
+  // Matched spatial tasks (init_state_id 0), ordered by method.
+  // [seconds, success, model calls]. The reports round individual times to 0.1 s
+  // and calculate the 0.01 s means from unrounded times.
   const matched = [
     [[41.8,1,9], [63.1,1,12], [54.9,0,12], [64.3,0,12], [44.1,1,9], [63.6,1,12], [56.7,0,12], [59.8,0,12], [46.0,0,12], [56.1,0,12]],
     [[7.9,1,1], [6.5,1,1], [5.9,1,1], [7.0,1,1], [9.2,1,1], [7.5,0,1], [6.3,1,1], [8.4,1,1], [6.0,1,1], [7.2,1,1]],
-    [[4.9,1,1], [5.9,1,1], [6.2,1,1], [4.5,1,1], [9.3,1,1], [7.9,1,1], [5.1,1,1], [5.2,1,1], [4.9,1,1], [5.8,1,1]]
+    [[4.9,1,1], [5.9,1,1], [6.2,1,1], [4.5,1,1], [9.3,1,1], [7.9,1,1], [5.1,1,1], [5.2,1,1], [4.9,1,1], [5.8,1,1]],
+    // Separate full-duplex run from outputs/ablation/report.md at 3b123c18b67e41334d9f00b2a2d4c562dc116b13.
+    [[7.2,1,1], [7.3,1,1], [8.9,1,1], [7.2,1,1], [7.8,1,1], [7.2,1,1], [9.9,1,1], [8.9,1,1], [5.6,1,1], [7.4,1,1]]
   ];
   // FlashRUA Appendix C, Tables 8–9. The paper reports wall time for all
   // attempts. Its controller and inputs differ from our matched runs above.
@@ -81,7 +84,7 @@ const renderBenchmark = (() => {
         <div class="time-scale" aria-hidden="true"><span>${t('Approach','规划方式')}</span><span class="outcome-label"></span><span>${t('Model calls','模型调用次数')}</span><div>
           ${[0,10,20,30,40,50,60,70].map(s=>'<span>'+s+'</span>').join('')}
         </div><span>${t('Seconds','秒')}</span></div>
-        ${rows.map(([name],i) => `<div class="time-row${i===2 ? ' streaming' : ''}">
+        ${rows.map(([name],i) => `<div class="time-row${i===3 ? ' duplex' : i===2 ? ' streaming' : ''}">
           <div class="method-name"><b>${name}</b></div>
           <span class="outcome"></span><span class="calls"></span>
           <div class="time-track"><i></i></div><b class="time-value"></b>
@@ -109,7 +112,7 @@ const renderBenchmark = (() => {
         else {
           const link = document.createElement('a');
           link.href = '#method';
-          link.textContent = t('Start when step 1 is ready', '第一步通过检查就动');
+          link.textContent = i === 3 ? t('Full-duplex control','全双工控制') : t('Start when step 1 is ready', '第一步通过检查就动');
           cell.append(link);
         }
       });

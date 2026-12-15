@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>RoboDive — Skydive-Style Real-Time Robot Control</title>
-  <meta name="description" content="RoboDive is a real-time robot control harness for vision-language models. See mid-reach tracking, grasp recovery and 33 of 40 tasks solved in LIBERO simulation.">
-  <meta name="theme-color" content="#07122d">
+  <title>RoboDive — A Skydive-Style Full-Duplex Streaming Harness for Robotics</title>
+  <meta name="description" content="RoboDive is a Skydive-style full-duplex streaming harness for robotics. See a robot arm change course in response to a new instruction, track a moving object and recover from a missed grasp.">
+  <meta name="theme-color" content="#eff5ff">
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="stylesheet" href="style.css">
   <link rel="preload" href="assets/arm-0.webp" as="image" fetchpriority="high">
@@ -54,12 +54,17 @@
       </div>
       <div class="hero-content">
         <h1 id="title">RoboDive</h1>
-        <p data-zh="Skydive 式实时机器人控制">Skydive-Style Real-Time Robot Control</p>
-        <a id="watch" href="#overview">
-          <svg class="icon" aria-hidden="true"><use href="#play"/></svg>
-          <span data-zh="观看 1× 原速对比">Watch the 1× replay</span>
-          <span class="uncut" data-zh="未加速">No speed-up</span>
-        </a>
+        <p data-zh="面向机器人的 Skydive 式&#10;全双工流式执行框架">A Skydive-Style Full-Duplex Streaming Harness for Robotics</p>
+        <div class="hero-actions">
+          <a id="watch-demo" class="pill" href="#demos">
+            <svg class="icon" aria-hidden="true"><use href="#play"/></svg>
+            <span data-zh="观看全双工演示">Watch demo</span>
+          </a>
+          <a id="watch" href="#overview">
+            <span data-zh="1× 原速对比">1× replay</span>
+            <span class="uncut" data-zh="未加速">No speed-up</span>
+          </a>
+        </div>
       </div>
       <div class="reel">
         <div class="reel-meta">
@@ -77,10 +82,35 @@
 
     <section class="wrap introduction" id="demos" aria-labelledby="demos-heading">
       <div class="section-title">
-        <h2 id="demos-heading" data-zh="当目标被移开">When the target moves</h2>
+        <h2 id="demos-heading" data-zh="伸手途中，更改指令">A new instruction mid-reach</h2>
         <span class="context-tag" data-zh="LIBERO 仿真节选">LIBERO simulation excerpts</span>
       </div>
-      <p class="lead" data-zh="RoboDive 用视觉语言模型规划任务，由本地控制器驱动机械臂。两次仿真中，黑碗分别在机械臂伸手途中和夹爪闭合时被移开。">RoboDive uses a vision-language model to plan the task and a local controller to move the arm. Here the bowl shifts during the reach in one trial and during the grasp in the other.</p>
+      <figure class="redirect" id="redirect">
+        <div class="clip-player" id="redirect-player">
+          <video id="override" muted playsinline loop preload="none" data-src="assets/demos/demo7.mp4" data-poster="assets/demos/demo7.webp" aria-label="A new instruction redirects the bowl from the cabinet to the plate" data-label-zh="机械臂接到新指令，把黑碗改放到盘子上"></video>
+          <div class="race-controls">
+            <button type="button" class="play" aria-label="Play"><svg class="icon"><use href="#play"/></svg></button>
+            <output id="override-time" aria-hidden="true">0.00 s</output>
+            <input type="range" min="0" max="10.35" value="0" step=".01" aria-label="Seek through the instruction change" data-label-zh="查看中途更改指令的过程">
+            <button type="button" class="expand-clip" aria-label="Full screen"><svg class="icon"><use href="#expand"/></svg></button>
+          </div>
+        </div>
+        <figcaption>
+          <ol class="directions">
+            <li aria-current="step">
+              <span data-zh="初始指令">Initial instruction</span>
+              <strong data-zh="把黑碗放到木柜上。">Put the black bowl on the cabinet.</strong>
+            </li>
+            <li>
+              <span data-zh="中途改指令">New instruction</span>
+              <strong data-zh="改放到盘子上。">Put it on the plate instead.</strong>
+            </li>
+          </ol>
+          <p id="redirect-note"></p>
+          <a class="text-link" data-source="src/intent_override_demo.py" data-ref="duplex" data-zh="查看演示代码">Demo code</a>
+        </figcaption>
+      </figure>
+      <h3 class="pair-heading" data-zh="目标追踪与抓取恢复">Tracking and recovery</h3>
       <div class="pair">
         <figure>
           <div class="clip-player" id="chase-player">
@@ -113,12 +143,12 @@
           </figcaption>
         </figure>
       </div>
-      <p class="footnote" data-zh="两段节选省略了部分规划等待。右上角为腕部相机视角。">These excerpts omit some planning waits. The inset shows the wrist camera.</p>
+      <p class="footnote" data-zh="追踪和重试片段省略了部分规划等待。右上角为腕部相机视角。">The tracking and recovery clips omit some planning waits. The inset shows the wrist camera.</p>
     </section>
 
     <section class="wrap" id="overview" aria-labelledby="replay-heading">
       <div class="section-title">
-        <h2 id="replay-heading" data-zh="同一个任务，两次原速回放">The same task, side by side</h2>
+        <h2 id="replay-heading" data-zh="同一任务，原速对比">The same task, side by side</h2>
         <span class="speed" data-zh="1× 原速，未加速">1× playback · No speed-up</span>
       </div>
       <p class="instruction" data-zh="从饼干盒上拿起黑碗，放到盘子里。">Pick up the black bowl on the cookie box and place it on the plate.</p>
@@ -130,7 +160,7 @@
             <span data-zh="8 次模型调用">8 model calls</span>
           </div>
           <div>
-            <span>RoboDive</span>
+            <span data-zh="流式执行">Streamed execution</span>
             <strong>6.61&thinsp;s</strong>
             <span data-zh="1 次模型调用">1 model call</span>
           </div>
@@ -148,17 +178,17 @@
         <p data-zh="同步回放两次运行的前 45 秒，包含规划等待时间。RoboDive 完成任务后，右侧画面定格。">The replay shows the first 45 seconds of both runs, including planning time. The right video holds its final frame when RoboDive finishes.</p>
         <a class="text-link" data-source="outputs/demos_v4/demo5_race_legacy_vs_skydive_summary.json" data-zh="运行日志">Run logs</a>
       </div>
-      <p class="comparison-note"><span data-zh="左边每做一步都要调用模型，右边只调用了一次。如果两边都只调用一次，提前开始动作还能省多少时间？">The left run needed eight model calls. RoboDive needed one. How much time does starting early save when both runs use just one call?</span> <a href="#method" data-zh="看三种方式的对比">Compare all three approaches</a></p>
+      <p class="comparison-note"><span data-zh="流式执行让机械臂提前动起来。全双工控制让它在运动中也能接收新指令。">Streaming lets the arm start early. Full-duplex control lets it respond to a new instruction while it moves.</span> <a href="#method" data-zh="对比四种控制方式">Compare four approaches</a></p>
     </section>
 
     <section id="method" aria-labelledby="method-heading">
       <div class="wrap">
-        <h2 id="method-heading" data-zh="机械臂什么时候开始动？">When does the arm start moving?</h2>
-        <p class="lead" data-zh="把放碗的过程拆成三步来看。先伸手，再抓取，最后放下。第一步通过检查后，RoboDive 就让机械臂伸向碗，这时模型还在规划怎么抓、往哪放。">Think of moving the bowl in three steps. Reach for it, grasp it, then place it on the plate. As soon as the first move passes its checks, RoboDive starts the reach while the model plans the next two moves.</p>
+        <h2 id="method-heading" data-zh="机械臂如何在运动中响应新指令？">How RoboDive changes course</h2>
+        <p class="lead" data-zh="RoboDive 的三个控制循环各自运行。控制器驱动机械臂，视觉系统跟踪目标，模型逐步生成动作。新指令到达时，系统根据最新画面和机械臂状态更新后续动作。">Three loops run independently. The controller moves the arm, the vision system tracks the target, and the model streams actions. When a new instruction arrives, RoboDive uses the latest camera views and arm state to revise the remaining moves.</p>
         <figure class="sequence" aria-labelledby="sequence-label">
           <figcaption>
             <span id="sequence-label" data-zh="动作顺序示意，时长不按比例">Illustrative timeline · not to scale</span>
-            <span class="key"><span data-zh="模型规划">Planning</span><span data-zh="机械臂运动">Arm motion</span></span>
+            <span class="key"><span data-zh="模型规划">Planning</span><span data-zh="机械臂运动">Arm motion</span><span data-zh="新指令">New instruction</span></span>
           </figcaption>
           <div class="tracks-grid">
             <div class="lane-label">
@@ -182,7 +212,7 @@
               <i class="arm" style="--s:50" data-zh="抓取">Grasp</i>
               <i class="arm" style="--s:60" data-zh="放下">Place</i>
             </div>
-            <div class="lane-label"><b>RoboDive</b><span data-zh="第一步通过检查就伸手">Start as soon as step one is ready</span></div>
+            <div class="lane-label"><b data-zh="流式执行">Streamed execution</b><span data-zh="第一步通过检查就伸手">Start when step 1 is ready</span></div>
             <div class="lane" aria-hidden="true">
               <i style="--s:0;--w:40"></i>
               <i class="arm" style="--s:22" data-zh="伸手">Reach</i>
@@ -190,7 +220,17 @@
               <i class="arm" style="--s:42" data-zh="放下">Place</i>
               <em></em>
             </div>
+            <div class="lane-label"><b>RoboDive</b><span data-zh="全双工控制，运动中可改指令">Full-duplex control</span></div>
+            <div class="lane duplex" aria-hidden="true">
+              <i style="--s:0;--w:29"></i>
+              <i class="arm" style="--s:22" data-zh="伸手">Reach</i>
+              <i class="arm" style="--s:32" data-zh="抓取">Grasp</i>
+              <i class="arm" style="--s:42;--w:18" data-zh="放上盘子">To plate</i>
+              <i class="replan" style="--s:29;--w:12"></i>
+              <span class="new-goal" data-zh="改放盘子">Switch to plate</span>
+            </div>
           </div>
+          <p class="steps-key" lang="en">1 &nbsp;Reach &nbsp;·&nbsp; 2 &nbsp;Grasp &nbsp;·&nbsp; 3 &nbsp;Place</p>
           <div class="sequence-controls">
             <button class="play" id="flow-play" aria-label="Play diagram"><svg class="icon"><use href="#play"/></svg><span>Play diagram</span></button>
             <input type="range" min="0" max="1000" value="315" id="flow-seek" aria-label="Explore the execution sequence" data-label-zh="查看各阶段的执行顺序">
@@ -199,7 +239,7 @@
         </figure>
         <div class="evidence">
           <h3 data-zh="都只调用一次模型，提前动手能省多久？">How much time does starting early save?</h3>
-          <p data-zh="后两组只改变了开始执行的时机。在相同的 10 个任务中，两组每项都只调用一次模型。RoboDive 平均每项少用 1.23 秒。">The last two approaches differ only in when the arm starts. Both used one model call per task across ten matched trials. Starting early saved RoboDive 1.23 seconds per task on average.</p>
+          <p data-zh="对比第二、三组。在相同的 10 项任务中，两组每项都只调用一次模型。第一步通过检查就执行，比等待完整计划平均每项节省 1.23 秒。">Compare the second and third rows. Both used one model call per task. Across ten tasks, starting as soon as the first move passed its checks saved 1.23 seconds per task on average.</p>
         </div>
         <dl class="timing">
           <div><dt data-zh="首条指令等待时间缩短">Less time to first action</dt><dd>1.49 <small>s</small></dd><dd data-zh="4.904 秒 → 3.413 秒">4.904 s → 3.413 s</dd></div>
@@ -207,8 +247,8 @@
           <div><dt data-zh="平均任务用时缩短">Less time per task</dt><dd>17.1<small>%</small></dd><dd data-zh="7.20 秒 → 5.97 秒">7.20 s → 5.97 s</dd></div>
         </dl>
         <div class="context">
-          <p data-zh="箭头左侧是「全部规划完再动」，右侧是 RoboDive。首条指令用时从请求模型算起，到控制器开始计算第一条指令为止。">Each arrow goes from “Full plan first” to RoboDive. We measure time to first action from the model request until the controller starts computing its first command.</p>
-          <a class="text-link" data-source="#core-architecture-v4-streaming" data-zh="系统架构">Architecture</a>
+          <p data-zh="箭头从「全部规划完再动」指向「流式执行」。首条指令用时从请求模型算起，到控制器开始计算第一条指令为止。">Each arrow goes from “Full plan first” to “Streamed execution”. Time to first action starts at the model request and ends when the controller begins computing its first command.</p>
+          <a class="text-link" data-source="src/async_clocks.py#L1-L15" data-ref="duplex" data-zh="全双工架构">Full-duplex architecture</a>
         </div>
       </div>
     </section>
@@ -217,7 +257,7 @@
       <h2 id="results-heading" data-zh="LIBERO 评测结果">LIBERO results</h2>
       <p class="lead" id="result-finding"></p>
       <div class="tabs result-switch" role="group" aria-label="Results">
-        <button aria-pressed="true" data-view="ablation" data-zh="三种方式对比">Three approaches</button>
+        <button aria-pressed="true" data-view="ablation" data-zh="四种方式对比">Four approaches</button>
         <button aria-pressed="false" data-view="suites" data-zh="四个测试集">Four suites</button>
       </div>
       <p class="analysis" id="summary" aria-live="polite"></p>
@@ -228,6 +268,7 @@
       </details>
       <div class="result-links">
         <a class="text-link" id="report" data-zh="项目评测报告">Project report</a>
+        <a class="text-link" id="duplex-report" data-zh="全双工评测报告">Full-duplex report</a>
         <a class="text-link" data-source="outputs/audit/astra_anti_hack_audit.md" data-zh="代码审查报告">Runtime audit</a>
       </div>
     </section>
