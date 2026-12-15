@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>RoboDive — Skydive-Style Real-Time Robot Control</title>
-  <meta name="description" content="RoboDive combines streaming action planning with real-time robot control. Compare runs at 1× speed and explore results from 40 LIBERO tasks.">
+  <meta name="description" content="RoboDive is a real-time robot control harness for vision-language models. See mid-reach tracking, grasp recovery and 33 of 40 tasks solved in LIBERO simulation.">
   <meta name="theme-color" content="#07122d">
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="stylesheet" href="style.css">
@@ -12,7 +12,7 @@
   <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="charts.css">
   <script src="charts.js" defer></script>
-  <script src="site.js?lazy" defer></script>
+  <script src="site.js" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -31,10 +31,12 @@
   <header class="nav">
     <a class="brand" href="#home" aria-label="RoboDive"><svg aria-hidden="true"><use href="#wing"/></svg>RoboDive</a>
     <nav id="menu" aria-label="Main">
-      <a href="#overview" data-zh="原速回放">1× Replay</a>
-      <a href="#explore" data-zh="三维场景">3D View</a>
       <a href="#demos" data-zh="演示">Demos</a>
+      <a href="#overview" data-zh="原速对比">1× Replay</a>
+      <a href="#method" data-zh="工作原理">How it works</a>
       <a href="#results" data-zh="评测">Results</a>
+      <a href="#explore" data-zh="三维场景">3D View</a>
+      <a href="#start" data-zh="复现">Quick start</a>
     </nav>
     <div class="nav-end">
       <button id="language" aria-label="切换到中文" title="切换到中文"><svg class="icon"><use href="#globe"/></svg><span>中</span></button>
@@ -64,7 +66,7 @@
         <div class="reel-meta">
           <button id="reel-play" class="play" aria-label="Pause slideshow"><svg class="icon"><use href="#pause"/></svg></button>
           <span id="count">01 / 03</span><span id="reel-name">Bowl placement</span>
-          <a id="explore-link" href="#explore"><svg class="icon"><use href="#cube"/></svg><span data-zh="探索 3D 场景">Explore in 3D</span></a>
+          <a id="explore-link" href="#explore"><svg class="icon"><use href="#cube"/></svg><span data-zh="查看三维示意">Explore 3D illustration</span></a>
         </div>
         <div class="tracks">
           <button aria-label="Bowl placement" data-label-zh="放置黑碗" aria-pressed="true"><i></i></button>
@@ -74,9 +76,50 @@
       </div>
     </section>
 
-    <section class="wrap introduction" id="overview" aria-labelledby="replay-heading">
+    <section class="wrap introduction" id="demos" aria-labelledby="demos-heading">
       <div class="section-title">
-        <h2 id="replay-heading" data-zh="原速回放">Real-time replay</h2>
+        <h2 id="demos-heading" data-zh="当目标被移开">When the target moves</h2>
+        <span class="context-tag" data-zh="LIBERO 仿真节选">LIBERO simulation excerpts</span>
+      </div>
+      <p class="lead" data-zh="RoboDive 用视觉语言模型规划任务，由本地控制器驱动机械臂。两次仿真中，黑碗分别在机械臂伸手途中和夹爪闭合时被移开。">RoboDive uses a vision-language model to plan the task and a local controller to move the arm. Here the bowl shifts during the reach in one trial and during the grasp in the other.</p>
+      <div class="pair">
+        <figure>
+          <div class="clip-player" id="chase-player">
+            <video id="chase" muted playsinline loop preload="none" data-src="assets/demos/demo6.mp4" data-poster="assets/demos/demo6.webp" aria-label="The gripper tracks a displaced bowl" data-label-zh="夹爪追踪被移走的黑碗"></video>
+            <div class="race-controls">
+              <button type="button" class="play" aria-label="Play"><svg class="icon"><use href="#play"/></svg></button>
+              <input type="range" min="0" max="1" value="0" step=".01" aria-label="Seek in video" data-label-zh="调整播放进度">
+              <button type="button" class="expand-clip" aria-label="Full screen"><svg class="icon"><use href="#expand"/></svg></button>
+            </div>
+          </div>
+          <figcaption>
+            <h3 data-zh="伸手途中，改变轨迹">Changing course mid-reach</h3>
+            <p data-zh="视觉系统检测到碗的位置偏移了 13.78 厘米。控制器随即更新轨迹，机械臂无需停下，也没有再次请求模型。">The vision system detects a 13.78 cm shift. The controller redirects the gripper without stopping the arm or calling the model again.</p>
+            <a class="text-link" data-source="outputs/demos_v4/demo6_midflight_chase_telemetry.json" data-zh="查看追踪记录">Tracking log</a>
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="clip-player" id="recovery-player">
+            <video id="recovery" muted playsinline loop preload="none" data-src="assets/demos/demo2.mp4" data-poster="assets/demos/demo2.webp" aria-label="The arm retries after an empty grasp" data-label-zh="机械臂抓空后重新抓取"></video>
+            <div class="race-controls">
+              <button type="button" class="play" aria-label="Play"><svg class="icon"><use href="#play"/></svg></button>
+              <input type="range" min="0" max="1" value="0" step=".01" aria-label="Seek in video" data-label-zh="调整播放进度">
+              <button type="button" class="expand-clip" aria-label="Full screen"><svg class="icon"><use href="#expand"/></svg></button>
+            </div>
+          </div>
+          <figcaption>
+            <h3 data-zh="抓空后，重新定位">Recovering from a missed grasp</h3>
+            <p data-zh="夹爪闭合时，碗被移开 6 厘米。夹爪间距缩至 1.2 毫米，表明抓空。控制器取消上提，系统重新定位碗并再次抓取。">The bowl shifts 6 cm as the gripper closes. A 1.2 mm gap signals an empty grasp. The controller cancels the lift, and the system locates the bowl again before retrying.</p>
+            <a class="text-link" data-source="outputs/demos_v3/disturbance_recovery_log.json" data-zh="查看重试记录">Recovery log</a>
+          </figcaption>
+        </figure>
+      </div>
+      <p class="footnote" data-zh="两段节选省略了部分规划等待。右上角为腕部相机视角。">These excerpts omit some planning waits. The inset shows the wrist camera.</p>
+    </section>
+
+    <section class="wrap" id="overview" aria-labelledby="replay-heading">
+      <div class="section-title">
+        <h2 id="replay-heading" data-zh="单步与流式规划原速对比">Single move vs. streaming</h2>
         <span class="speed" data-zh="1× 原速，未加速">1× playback · No speed-up</span>
       </div>
       <p class="instruction" data-zh="从饼干盒上拿起黑碗，放到盘子里。">Pick up the black bowl on the cookie box and place it on the plate.</p>
@@ -96,75 +139,70 @@
         <video id="race" muted playsinline preload="none" data-src="assets/demos/demo5.mp4" data-poster="assets/demos/demo5.webp" aria-label="Two simultaneous LIBERO runs at actual speed" data-label-zh="两种规划方法在相同时间轴上的原速对比"></video>
         <div class="race-controls">
           <button type="button" id="race-play" class="play" aria-label="Play replay"><svg class="icon"><use href="#play"/></svg></button>
-          <output id="clock">0.00 s</output>
+          <output id="clock">0.00 s</output><span class="duration">/ 45 s</span>
           <input id="seek" type="range" min="0" max="45" step=".01" value="0" aria-label="Seek in replay" data-label-zh="调整回放进度">
           <span class="rate">1×</span>
           <button type="button" id="race-expand" aria-label="Full screen"><svg class="icon"><use href="#expand"/></svg></button>
         </div>
       </div>
       <div class="context">
-        <p data-zh="这次演示单独录制，前 45 秒保留每次规划等待。右侧任务完成后定格在最后一帧动作画面。完成用时取自运行日志。">This separate demonstration shows the first 45 seconds, including planning waits. The right view holds the last unobstructed frame once the task ends. Times come from the run logs.</p>
+        <p data-zh="回放两次独立演示的前 45 秒，保留规划等待。右侧完成后定格。完整用时来自运行日志。">The replay shows the first 45 seconds of two separate runs, including planning waits. The right frame holds after completion. Full task times come from the logs.</p>
         <a class="text-link" data-source="outputs/demos_v4/demo5_race_legacy_vs_skydive_summary.json" data-zh="运行日志">Run logs</a>
       </div>
-      <h3 class="statement" data-zh="GPT-6.2 Astra 根据两台 RGB-D 相机采集的场景规划动作。采用流式规划时，模型还在规划抓取，我们的控制器就能驱动机械臂伸向碗。">GPT-6.2 Astra plans from two RGB-D camera views. With streaming, our controller moves the arm toward the bowl while the model is still planning the grasp.</h3>
+      <p class="comparison-note"><span data-zh="这次演示同时减少了模型调用并采用流式执行。要单独衡量流式执行的收益，需要和同样只调用一次模型的批量规划比较。">This demonstration changes both the number of model calls and when execution starts. To isolate streaming, we compare two methods that each call the model once.</span> <a href="#method" data-zh="查看对照实验">See the comparison</a></p>
     </section>
 
-    <section class="wrap" id="explore" aria-labelledby="explore-heading">
-      <h2 id="explore-heading" data-zh="机械臂运动轨迹">Motion in 3D</h2>
-      <div id="viewer">
-        <div class="stage">
-          <div id="scene-status" class="media-status" role="status">
-            <span data-zh="正在加载三维场景…">Loading 3D scene…</span>
-            <button hidden data-zh="重新加载三维场景">Retry loading the 3D scene</button>
-          </div>
-          <canvas id="scene" tabindex="0" aria-label="Franka Panda arm. Drag or use arrow keys to rotate. Use plus and minus to zoom." data-label-zh="Franka Panda 机械臂。拖动或使用方向键旋转，按加减键缩放。"></canvas>
-          <div class="view-tools">
-            <button id="path-toggle" aria-pressed="true" aria-label="Gripper path" data-label-zh="夹爪轨迹"><svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M5 16V9a5 5 0 0 1 5-5h1m6.5 3.5L7 17" stroke-dasharray="2.8 3"/></svg></button>
-            <button id="reset-view" aria-label="Reset view" data-label-zh="重置视角"><svg class="icon"><use href="#reset"/></svg></button>
-            <button id="zoom-in" aria-label="Zoom in" data-label-zh="放大"><svg class="icon"><use href="#plus"/></svg></button>
-            <button id="zoom-out" aria-label="Zoom out" data-label-zh="缩小"><svg class="icon"><use href="#minus"/></svg></button>
-            <button id="expand-view" aria-label="Expand view" data-label-zh="全屏查看"><svg class="icon"><use href="#expand"/></svg></button>
-          </div>
-          <div class="transport">
-            <button id="motion-play" class="play" aria-label="Play movement"><svg class="icon"><use href="#play"/></svg></button>
-            <input id="motion" type="range" min="0" max="1000" value="0" aria-label="Movement timeline" data-label-zh="动作时间轴">
-          </div>
-        </div>
-        <div class="tabs scenes" role="group" aria-label="Scene">
-          <button aria-pressed="true" data-zh="放置黑碗">Bowl placement</button>
-          <button aria-pressed="false" data-zh="拉开抽屉">Drawer opening</button>
-          <button aria-pressed="false" data-zh="摆放双杯">Mug placement</button>
-        </div>
-        <div class="views" role="group" aria-label="Camera">
-          <button aria-pressed="true" data-zh="透视">3D</button>
-          <button aria-pressed="false" data-zh="正视">Front</button>
-          <button aria-pressed="false" data-zh="俯视">Top</button>
-        </div>
-        <p class="hint" data-zh="拖动旋转视角，播放查看夹爪的运动轨迹。此处为三维动作示意。">Drag to rotate. Play the 3D illustration to follow the gripper path.</p>
-      </div>
-    </section>
-
-    <section class="wrap" id="demos" aria-labelledby="demos-heading">
-      <h2 id="demos-heading" data-zh="仿真动作节选">Simulation excerpts</h2>
-      <p class="demo-intro" data-zh="右上角是腕部相机视角，轨迹上的文字标出每一步动作。">The inset shows the wrist camera. Labels along the path mark the planned moves.</p>
-      <div class="demo-layout">
-        <figure>
-          <div id="excerpt-player">
-            <video id="excerpt" muted playsinline loop preload="none" data-src="assets/demos/demo6.mp4" data-poster="assets/demos/demo6.webp" aria-describedby="demo-description"></video>
-            <div class="race-controls">
-              <button type="button" id="excerpt-play" class="play" aria-label="Play excerpt"><svg class="icon"><use href="#play"/></svg></button>
-              <input id="excerpt-seek" type="range" min="0" max="1" value="0" step=".01" aria-label="Seek in excerpt" data-label-zh="调整节选播放进度">
-              <button type="button" id="excerpt-expand" aria-label="Full screen"><svg class="icon"><use href="#expand"/></svg></button>
+    <section id="method" aria-labelledby="method-heading">
+      <div class="wrap">
+        <h2 id="method-heading" data-zh="流式规划如何缩短等待">How streaming cuts the wait</h2>
+        <p class="lead" data-zh="两台 RGB-D 相机和 SAM 3 定位物体。GPT-6.2 Astra 分段生成动作。RoboDive 解析出第一段后，控制器就开始执行，此时模型仍在规划后续动作。">Two RGB-D cameras and SAM 3 locate objects. GPT-6.2 Astra generates a plan in phases. As soon as RoboDive parses the first phase, the controller can start the reach while the model plans the grasp.</p>
+        <figure class="sequence" aria-labelledby="sequence-label">
+          <figcaption>
+            <span id="sequence-label" data-zh="执行顺序示意，时长不按比例">Execution order · schematic, not to scale</span>
+            <span class="key"><span data-zh="模型规划">Planning</span><span data-zh="机械臂运动">Arm motion</span></span>
+          </figcaption>
+          <div class="tracks-grid">
+            <div class="lane-label"><b data-zh="单步规划">Single move</b><span data-zh="每一步都要重新请求模型">One request per move</span></div>
+            <div class="lane" aria-hidden="true">
+              <i style="--s:0;--w:22"></i><i class="arm" style="--s:22;--w:10"></i>
+              <i style="--s:34;--w:22"></i><i class="arm" style="--s:56;--w:10"></i>
+              <i style="--s:68;--w:22"></i><i class="arm" style="--s:90;--w:10"></i>
+            </div>
+            <div class="lane-label"><b data-zh="批量规划">Batch planning</b><span data-zh="等整份计划生成后再动作">Wait for the full plan</span></div>
+            <div class="lane" aria-hidden="true">
+              <i style="--s:0;--w:40"></i><i class="arm" style="--s:40;--w:30"></i>
+            </div>
+            <div class="lane-label"><b data-zh="流式规划">Streaming</b><span data-zh="收到首段动作即可开始">Start with the first phase</span></div>
+            <div class="lane" aria-hidden="true">
+              <i style="--s:0;--w:40"></i><i class="arm" style="--s:22;--w:30"></i>
+              <em></em>
             </div>
           </div>
-          <div id="recordings" class="tabs" role="group" aria-labelledby="demos-heading"></div>
-          <figcaption id="demo-description" aria-live="polite"></figcaption>
+          <div class="sequence-controls">
+            <button class="play" id="flow-play" aria-label="Play diagram"><svg class="icon"><use href="#play"/></svg><span>Play diagram</span></button>
+            <input type="range" min="0" max="1000" value="315" id="flow-seek" aria-label="Explore the execution sequence" data-label-zh="查看各阶段的执行顺序">
+          </div>
+          <p id="flow-note"></p>
         </figure>
+        <div class="evidence">
+          <h3 data-zh="相同调用次数下，流式规划能省多少时间？">What does streaming save?</h3>
+          <p data-zh="在相同初始条件的 10 项测试中，批量和流式规划每项都只请求一次模型。流式规划平均每项少用 1.23 秒，缩短了 17.1%。">Batch and streaming each used one model call per task across ten matched trials. Streaming cut mean task time by 1.23 seconds (17.1%).</p>
+        </div>
+        <dl class="timing">
+          <div><dt data-zh="首条指令等待时间缩短">Less time to first action</dt><dd>1.49 <small>s</small></dd><dd data-zh="4.904 秒 → 3.413 秒">4.904 s → 3.413 s</dd></div>
+          <div><dt data-zh="解码与执行平均重叠">Mean decoding overlap</dt><dd>1.37 <small>s</small></dd><dd data-zh="0 秒 → 1.368 秒">0 s → 1.368 s</dd></div>
+          <div><dt data-zh="平均任务用时缩短">Less time per task</dt><dd>17.1<small>%</small></dd><dd data-zh="7.20 秒 → 5.97 秒">7.20 s → 5.97 s</dd></div>
+        </dl>
+        <div class="context">
+          <p data-zh="箭头从批量规划指向流式规划。首条指令用时（TTFA）从请求模型算起，到控制器开始计算第一条指令为止。">Arrows compare batch planning with streaming. Time to first action (TTFA) runs from the model request until the controller starts computing its first command.</p>
+          <a class="text-link" data-source="#core-architecture-v4-streaming" data-zh="系统架构">Architecture</a>
+        </div>
       </div>
     </section>
 
     <section class="wrap" id="results" aria-labelledby="results-heading">
       <h2 id="results-heading" data-zh="LIBERO 评测结果">LIBERO results</h2>
+      <p class="lead" data-zh="在四套 LIBERO 任务中，RoboDive 完成 33/40 项（82.5%）。另一次十项消融实验中，单步、批量和流式规划的平均用时分别为 55.03、7.20 和 5.97 秒。">RoboDive solved 33 of 40 tasks (82.5%) across four suites. In a separate ten-task study, single-move, batch and streaming runs averaged 55.03 s, 7.20 s and 5.97 s respectively.</p>
       <div class="tabs result-switch" role="group" aria-label="Results">
         <button aria-pressed="true" data-view="ablation" data-zh="流式规划消融实验">Streaming ablation</button>
         <button aria-pressed="false" data-view="suites" data-zh="四个测试集">Four suites</button>
@@ -180,12 +218,82 @@
         <a class="text-link" data-source="outputs/audit/astra_anti_hack_audit.md" data-zh="代码审查报告">Runtime audit</a>
       </div>
     </section>
+
+    <section class="wrap" id="explore" aria-labelledby="explore-heading">
+      <h2 id="explore-heading" data-zh="观察机械臂的动作">Explore the motion</h2>
+      <p class="lead" data-zh="切换任务，对照仿真节选和可旋转的三维示意。两者独立播放，示意轨迹不代表实测关节数据。">Select a task and rotate the arm to inspect its path. The 3D illustration and simulation excerpt play independently.</p>
+      <div class="tabs scenes" role="group" aria-label="Scene">
+        <button aria-pressed="true" data-zh="放置黑碗">Bowl placement</button>
+        <button aria-pressed="false" data-zh="拉开抽屉">Drawer opening</button>
+        <button aria-pressed="false" data-zh="摆放双杯">Mug placement</button>
+      </div>
+      <div class="motion-pair">
+        <figure>
+          <div class="clip-player" id="excerpt-player">
+            <video id="excerpt" muted playsinline loop preload="none" data-src="assets/demos/demo1.mp4" data-poster="assets/demos/demo1.webp" aria-label="Bowl placement" data-label-zh="放置黑碗"></video>
+            <div class="race-controls">
+              <button type="button" class="play" aria-label="Play"><svg class="icon"><use href="#play"/></svg></button>
+              <input type="range" min="0" max="1" value="0" step=".01" aria-label="Seek in video" data-label-zh="调整播放进度">
+              <button type="button" class="expand-clip" aria-label="Full screen"><svg class="icon"><use href="#expand"/></svg></button>
+            </div>
+          </div>
+          <figcaption id="demo-description" aria-live="polite"></figcaption>
+        </figure>
+        <div id="viewer">
+          <div class="stage">
+            <div id="scene-status" class="media-status" role="status">
+              <span data-zh="正在加载三维场景…">Loading 3D scene…</span>
+              <button hidden data-zh="重新加载三维场景">Retry loading the 3D scene</button>
+            </div>
+            <canvas id="scene" tabindex="0" aria-label="Franka Panda arm. Drag or use arrow keys to rotate. Use plus and minus to zoom." data-label-zh="Franka Panda 机械臂。拖动或使用方向键旋转，按加减键缩放。"></canvas>
+            <div class="view-tools">
+              <button id="path-toggle" aria-pressed="true" aria-label="Gripper path" data-label-zh="夹爪轨迹"><svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M5 16V9a5 5 0 0 1 5-5h1m6.5 3.5L7 17" stroke-dasharray="2.8 3"/></svg></button>
+              <button id="reset-view" aria-label="Reset view" data-label-zh="重置视角"><svg class="icon"><use href="#reset"/></svg></button>
+              <button id="zoom-in" aria-label="Zoom in" data-label-zh="放大"><svg class="icon"><use href="#plus"/></svg></button>
+              <button id="zoom-out" aria-label="Zoom out" data-label-zh="缩小"><svg class="icon"><use href="#minus"/></svg></button>
+              <button id="expand-view" aria-label="Expand view" data-label-zh="全屏查看"><svg class="icon"><use href="#expand"/></svg></button>
+            </div>
+            <div class="transport">
+              <button id="motion-play" class="play" aria-label="Play movement"><svg class="icon"><use href="#play"/></svg></button>
+              <input id="motion" type="range" min="0" max="1000" value="0" aria-label="Movement timeline" data-label-zh="动作时间轴">
+            </div>
+          </div>
+          <div class="views" role="group" aria-label="Camera">
+            <button aria-pressed="true" data-zh="透视">3D</button>
+            <button aria-pressed="false" data-zh="正视">Front</button>
+            <button aria-pressed="false" data-zh="俯视">Top</button>
+          </div>
+          <p class="hint" data-zh="拖动旋转视角，播放查看夹爪的运动轨迹。">Drag to rotate. Press play to follow the gripper path.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap" id="start" aria-labelledby="start-heading">
+      <div>
+        <h2 id="start-heading" data-zh="复现实验">Run the experiment</h2>
+        <p data-zh="按仓库说明配置 LIBERO、SAM 3、模型 API 密钥和 GPU 环境后，在仓库根目录启动视觉服务并运行十项对照实验。">Follow the setup guide to configure LIBERO, SAM 3, GPU access and a model API key. From the repository root, start the vision service and run the ten-task comparison.</p>
+        <div class="result-links">
+          <a class="text-link" data-source="#quick-start-pure-visual-rgb-d--sam-3" data-zh="配置指南">Setup guide</a>
+          <a class="text-link" data-source="" data-zh="项目源码">Source code</a>
+        </div>
+      </div>
+      <div class="example">
+        <div><span data-zh="流式规划消融实验">Streaming ablation</span><button type="button" id="copy" data-zh="复制命令">Copy commands</button></div>
+        <pre tabindex="0"><code>./scripts/launch_vision_fleet.sh start --gpus 0-7 \
+  --base-port 18900
+./run_eval.sh --mode ablation --suite libero_spatial \
+  --tasks all --trials 1 --gpus 0-7 --workers 8 \
+  --output-dir outputs/streaming_ablation</code></pre>
+        <span id="copy-status" role="status"></span>
+      </div>
+    </section>
+
   </main>
   <footer>
     <div class="wrap">
       <a class="brand" href="#home" aria-label="RoboDive"><svg aria-hidden="true"><use href="#wing"/></svg>RoboDive</a>
-      <a data-source="#core-architecture-v4-streaming" data-zh="系统架构">Architecture</a>
-      <a data-source="#quick-start-pure-visual-rgb-d--sam-3" data-zh="快速开始">Quick start</a>
+      <a href="#method" data-zh="系统架构">Architecture</a>
+      <a href="#start" data-zh="快速开始">Quick start</a>
       <a data-source="">GitHub</a>
       <p data-zh="点云与三维动作用于演示。录像与评测结果来自 LIBERO 仿真。">The point clouds and 3D motions illustrate the tasks. Recordings and results come from LIBERO simulations.</p>
     </div>

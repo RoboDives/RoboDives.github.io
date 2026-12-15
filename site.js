@@ -7,6 +7,12 @@
   try { zh = localStorage.getItem('skydive-language') === 'zh'; } catch {}
   const text = (english, chinese) => zh ? chinese : english;
   const media = path => window.siteMedia?.[path] || path;
+  function videoSource(video) {
+    const file = video.dataset.src;
+    const useWebM = !video.canPlayType('video/mp4; codecs="avc1.640015"') &&
+      video.canPlayType('video/webm; codecs="vp9"');
+    return media(useWebM ? file.replace(/\.mp4$/, '.webm') : file);
+  }
   const press = (buttons, n) => buttons.forEach((b, i) => b.setAttribute('aria-pressed', i === n));
   function label(button, name) {
     button.setAttribute('aria-label', name);
@@ -208,6 +214,7 @@
     sceneIndex = i;
     press(tasks, i);
     if (viewer) viewer.choose(i);
+    describe();
   }
   tasks.forEach((button,i) => button.onclick = () => choose(i));
   $('#explore-link').onclick = () => choose(slide);
@@ -254,7 +261,7 @@
       if (el.hasAttribute('src')) return;
       el.poster = media(el.dataset.poster);
       el.preload = conserve ? 'none' : 'auto';
-      el.src = media(el.dataset.src);
+      el.src = videoSource(el);
     }
     function play(reload=false) {
       clear();
@@ -316,7 +323,7 @@
   function raceFull(active) {
     $('#comparison').classList.toggle('expanded',active);
     $('.nav').inert = active;
-    for (const el of $$('main>section:not(#overview),footer,#overview .context')) el.inert=active;
+    for (const el of $$('main>section:not(#overview),footer,#overview .context,#overview .comparison-note')) el.inert=active;
     raceLabels();
     $('#race-expand').focus({preventScroll:true});
   }
@@ -340,116 +347,201 @@
     startRace();
   };
 
-  const demos = [
-    {id:6, name:['Mid-flight chase','运动中追踪'], desc:[
-      'The bowl moves 13.78 cm. The gripper changes course without stopping.',
-      '黑碗移动了 13.78 厘米，夹爪在接近途中调整了方向，全程没有停顿。']},
-    {id:2, name:['Grasp recovery','抓取纠偏'], desc:[
-      'A 6 cm disturbance interrupts a grasp. Watch the controller detect the miss, then try again from the new position.',
-      '抓取时，目标被挪动了 6 厘米。控制器检测到抓空后，根据目标的新位置再次尝试。']},
-    {id:3, name:['Drawer and stove','抽屉与炉灶'], desc:[
-      'The robot opens a drawer and operates a stove control. Each mechanism constrains the direction the gripper can move.',
-      '机械臂拉开抽屉并操作炉灶开关。两种机构分别限制了夹爪的运动方向。']},
-    {id:4, name:['Two-mug sequence','连续摆放双杯'], desc:[
-      'The arm places the white mug on the left plate and the striped mug on the right. The planner looks ahead while the first move is underway.',
-      '机械臂把白杯放在左盘，把黄白条纹杯放在右盘。第一段动作执行时，规划器已经开始准备下一段。']},
-    {id:1, name:['Single-turn pickup','单轮抓取'], desc:[
-      'One planning turn takes the black bowl from the cookie box to the plate. The inset shows the wrist camera during the grasp.',
-      '一次规划完成从饼干盒上拿起黑碗并放到盘中的动作。画中画显示抓取时的腕部相机视角。']}
-  ];
-  const video = $('#demos video');
-  const excerpt = player(video);
-  const clipPlayer = $('#excerpt-player'), clipSeek = $('#excerpt-seek');
-  const clipPlay = $('#excerpt-play'), clipExpand = $('#excerpt-expand');
-  let clipFrame = 0;
-  function clipLabels() {
-    const expanded = clipPlayer.classList.contains('expanded');
-    label(clipExpand, expanded ? text('Exit full screen','退出全屏') : text('Full screen','全屏查看'));
-    clipExpand.querySelector('use').setAttribute('href', expanded ? '#shrink' : '#expand');
-    playIcon(clipPlay, !video.paused, video.paused ? text('Play excerpt','播放节选') : text('Pause excerpt','暂停节选'));
-  }
-  function clipProgress() {
-    cancelAnimationFrame(clipFrame);
-    const duration = video.duration || 1;
-    clipSeek.max = duration;
-    clipSeek.value = video.currentTime;
-    clipSeek.style.setProperty('--pct', video.currentTime / duration * 100 + '%');
-    if (!video.paused && !document.hidden) clipFrame = requestAnimationFrame(clipProgress);
-  }
-  clipSeek.oninput = () => { excerpt.prepare(); video.currentTime = Number(clipSeek.value); clipProgress(); };
-  clipPlay.onclick = video.onclick = () => video.paused ? excerpt.play() : video.pause();
-  video.onplay = video.onpause = () => { clipLabels(); clipProgress(); };
-  video.onloadedmetadata = video.onseeked = clipProgress;
-  clipExpand.onclick = () => {
-    const expanded = clipPlayer.classList.toggle('expanded');
-    for (const el of $$('.nav,main>section:not(#demos),footer,#recordings')) el.inert = expanded;
-    clipLabels();
-    clipExpand.focus({preventScroll:true});
-  };
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && clipPlayer.classList.contains('expanded')) clipExpand.click();
-  });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) video.pause(); });
-  let selected = 0;
-  const recordings = demos.map((d,i) => {
-    const b = document.createElement('button');
-    b.setAttribute('aria-controls', 'excerpt');
-    b.onclick = () => {
-      started = true;
-      if (i !== selected) {
-        selected = i;
-        const base = 'assets/demos/demo' + d.id;
-        video.poster = media(base + '.webp');
-        video.src = media(base + '.mp4');
-        describe();
-      }
-      video.currentTime = 0;
-      excerpt.play();
+  // Keep the two perturbation trials separate. The three other recordings
+  // follow the selected 3D task, but have their own clocks.
+  function connectClip(video) {
+    const stream = player(video);
+    const container = video.parentElement;
+    const play = container.querySelector('.play');
+    const expand = container.querySelector('.expand-clip');
+    const seek = container.querySelector('input');
+    let frame = 0, visible = false, resume = !reduce.matches && !conserve, timer;
+    function labels() {
+      const expanded = container.classList.contains('expanded');
+      label(expand, expanded ? text('Exit full screen','退出全屏') : text('Full screen','全屏查看'));
+      expand.querySelector('use').setAttribute('href', expanded ? '#shrink' : '#expand');
+      playIcon(play,!video.paused,video.paused ? text('Play excerpt','播放节选') : text('Pause excerpt','暂停节选'));
+    }
+    function progress() {
+      cancelAnimationFrame(frame);
+      const duration = video.duration || 1;
+      seek.max = duration;
+      seek.value = video.currentTime;
+      seek.style.setProperty('--pct', video.currentTime / duration * 100 + '%');
+      if (!video.paused && !document.hidden) frame = requestAnimationFrame(progress);
+    }
+    seek.oninput = () => { stream.prepare(); video.currentTime = Number(seek.value); progress(); };
+    play.onclick = video.onclick = () => {
+      clearTimeout(timer);
+      resume = video.paused;
+      if (resume) stream.play();
+      else video.pause();
     };
-    $('#recordings').append(b);
-    return b;
-  });
-  function describe() {
-    clipLabels();
-    press(recordings, selected);
-    recordings.forEach((b,i) => { b.textContent = text(...demos[i].name); });
-    $('#demo-description').textContent = text(...demos[selected].desc);
-    video.setAttribute('aria-label', text(...demos[selected].name));
+    video.onplay = video.onpause = () => { labels(); progress(); };
+    video.onloadedmetadata = video.onseeked = video.onemptied = progress;
+    expand.onclick = () => {
+      const expanded = container.classList.toggle('expanded');
+      for (let node=container; node!==document.body; node=node.parentElement) {
+        for (const item of node.parentElement.children) {
+          if (item!==node && item instanceof HTMLElement) item.inert = expanded;
+        }
+      }
+      labels();
+      expand.focus({preventScroll:true});
+    };
+    document.addEventListener('keydown', e => {
+      if (e.key==='Escape' && container.classList.contains('expanded')) expand.click();
+    });
+    function sync() {
+      clearTimeout(timer);
+      if (!visible || document.hidden || video.closest('[inert]')) {
+        video.pause();
+        return;
+      }
+      // Avoid starting clips when a navigation jump passes this section.
+      if (resume) timer = setTimeout(() => {
+        if (visible && !document.hidden && !video.closest('[inert]')) stream.play();
+      }, 220);
+    }
+    document.addEventListener('visibilitychange', sync);
+    new IntersectionObserver(entries => {
+      const entry = entries[entries.length-1];
+      if (entry.intersectionRatio >= .46) visible = true;
+      else if (!entry.isIntersecting) visible = false;
+      sync();
+    }, {threshold:[0,.46]}).observe(video);
+    function change(id) {
+      const base = 'assets/demos/demo'+id;
+      if (video.dataset.src === base+'.mp4') return;
+      video.dataset.src = base+'.mp4';
+      video.dataset.poster = base+'.webp';
+      if (video.hasAttribute('src')) {
+        video.poster = media(video.dataset.poster);
+        video.src = videoSource(video);
+      }
+      resume = !reduce.matches && !conserve;
+      sync();
+    }
+    return {labels,change};
   }
-  let started = false;
-  new IntersectionObserver((entries) => {
-    const e = entries[entries.length-1];
-    if (e.intersectionRatio >= .5 && !started && !reduce.matches && !conserve) {
-      started = true;
-      excerpt.play();
-    } else if (!e.isIntersecting) video.pause();
-  }, { threshold: [0, .5] }).observe(video);
+  const clips = new Map($$('.clip-player video').map(video => [video.id,connectClip(video)]));
+  const tasksOnFilm = [
+    [1, 'One model call covers the reach, grasp and placement of the bowl on the plate.',
+        '一次模型调用规划伸手、抓碗和放到盘中的动作。'],
+    [3, 'The arm opens a drawer and turns a stove knob. The illustration isolates the drawer motion.',
+        '机械臂拉开抽屉并转动炉灶旋钮。三维示意单独展示拉开抽屉的动作。'],
+    [4, 'The arm places the white mug on the left plate and the striped mug on the right.',
+        '机械臂把白杯放到左盘，再把条纹杯放到右盘。']
+  ];
+  function describe() {
+    const [id,en,cn] = tasksOnFilm[sceneIndex];
+    $('#demo-description').textContent = text(en,cn);
+    const excerpt = $('#excerpt');
+    excerpt.setAttribute('aria-label', tasks[sceneIndex].textContent);
+    clips.get('excerpt').change(id);
+    clips.forEach(clip => clip.labels());
+  }
 
-  // Look up the upstream project by its stable GitHub ID only when a reader
-  // opens a source link. The page and the offline version need no network.
+  // The three lanes illustrate ordering only. All measured times are
+  // reported separately, so the playhead is expressed as progress.
+  const flow = $('#flow-seek'), flowPlay = $('#flow-play');
+  const explanations = [
+    ['All three methods begin by planning the reach.', '三种方法都先规划伸手动作。'],
+    ['Streaming starts the reach while the model plans the grasp. Batch execution is still waiting.',
+     '流式规划已让机械臂伸向目标，模型仍在生成抓取动作。批量规划还在等待。'],
+    ['The full plan is now available. Batch execution can begin.', '完整计划已生成，批量规划现在才开始执行。'],
+    ['The streaming arm has finished placing the bowl. The batch arm is still moving.',
+     '采用流式规划的机械臂已放下碗，批量规划的机械臂还在运动。'],
+    ['Single-move planning needs a new model request for each move.',
+     '单步规划每执行一个动作，都要重新请求模型。'],
+    ['All three sequences are complete.', '三种方法均已完成示意动作。']
+  ];
+  let playing = false, lastStep = -1, flowFrame, lastTick;
+  function paintFlow() {
+    const pct = Number(flow.value)/10;
+    $('.sequence').style.setProperty('--at',pct+'%');
+    const step = [22,40,52,70,100].filter(t => pct >= t).length;
+    if (step!==lastStep) {
+      $('#flow-note').textContent = text(...explanations[step]);
+      flow.setAttribute('aria-valuetext', $('#flow-note').textContent);
+      lastStep = step;
+    }
+  }
+  function flowTick(now) {
+    if (!playing) return;
+    flow.value = Math.min(1000,Number(flow.value) + Math.max(0,now-lastTick)/11);
+    lastTick = now;
+    paintFlow();
+    if (Number(flow.value)>=1000) setFlow(false);
+    else flowFrame = requestAnimationFrame(flowTick);
+  }
+  function setFlow(active) {
+    playing = active;
+    cancelAnimationFrame(flowFrame);
+    if (playing) {
+      if (Number(flow.value)>=1000) flow.value=0;
+      lastTick = performance.now();
+      flowFrame = requestAnimationFrame(flowTick);
+    }
+    playIcon(flowPlay,playing,playing ? text('Pause diagram','暂停示意') : text('Play diagram','播放示意'));
+    flowPlay.querySelector('span').textContent = flowPlay.title;
+    paintFlow();
+  }
+  flowPlay.onclick = () => setFlow(!playing);
+  flow.oninput = () => setFlow(false);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) setFlow(false); });
+  new IntersectionObserver(entries => {
+    if (!entries[entries.length-1].isIntersecting) setFlow(false);
+  }).observe($('.sequence'));
+
+  $('#copy').onclick = async () => {
+    const code = $('.example code');
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      $('#copy-status').textContent = text('Copied','已复制');
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('#copy-status').textContent = text('Selected. Use Ctrl+C or ⌘C to copy.','已选中。按 Ctrl+C 或 ⌘C 复制。');
+    }
+  };
+
+  // The numeric project ID survives repository renames. Resolve it once on
+  // link intent, then give every source link its canonical destination.
   const sourceApi = 'https://api.github.com/repositories/1497469322';
   const revision = 'b3e3a49581b807c5d9843e55f0e26dc0f0fc6c46';
-  let upstream;
-  function sourceLink(link, path) {
+  let upstream, lookup;
+  function destination(path) {
     const file = path && !path.startsWith('#');
-    link.href = file ? sourceApi + '/contents/' + path + '?ref=' + revision : sourceApi + path;
+    if (upstream) return upstream + (file ? '/blob/'+revision+'/'+path : path);
+    return file ? sourceApi+'/contents/'+path+'?ref='+revision : sourceApi+path;
+  }
+  function resolveSource() {
+    if (upstream) return Promise.resolve();
+    if (!lookup) {
+      lookup = fetch(sourceApi, {referrerPolicy:'no-referrer',signal:AbortSignal.timeout(3500)})
+        .then(response => response.json()).then(repo => {
+          if (repo.id !== 1497469322 || !repo.html_url.startsWith('https://github.com/')) throw Error();
+          upstream = repo.html_url;
+          for (const a of $$('a[data-source]')) a.href = destination(a.dataset.source);
+        }).catch(() => { lookup = null; });
+    }
+    return lookup;
+  }
+  function sourceLink(link,path) {
+    link.dataset.source = path;
+    link.href = destination(path);
+    link.onpointerenter = link.onfocus = resolveSource;
     link.onclick = async event => {
+      if (upstream) return;
       event.preventDefault();
-      const separate = link.target === '_blank' || event.ctrlKey || event.metaKey || event.shiftKey;
-      const tab = separate && window.open('about:blank', '_blank');
+      const separate = link.target==='_blank' || event.ctrlKey || event.metaKey || event.shiftKey;
+      const tab = separate && window.open('about:blank','_blank');
       if (tab) tab.opener = null;
-      let destination = link.href;
-      try {
-        upstream ??= fetch(sourceApi, {referrerPolicy:'no-referrer', signal:AbortSignal.timeout(6000)})
-          .then(response => response.json()).then(repo => {
-            if (repo.id !== 1497469322 || !repo.html_url.startsWith('https://github.com/')) throw Error();
-            return repo.html_url;
-          });
-        destination = await upstream + (file ? '/blob/' + revision + '/' + path : path);
-      } catch {
-        upstream = undefined;
-      }
-      (tab || window).location.assign(destination);
+      await resolveSource();
+      (tab || window).location.assign(destination(path));
     };
   }
   for (const link of $$('a[data-source]')) sourceLink(link, link.dataset.source);
@@ -478,11 +570,11 @@
       'We ran GPT-6.2 Astra with low reasoning effort, two RGB-D cameras and SAM 3. Each method ran once on each of the ten LIBERO-Spatial tasks, starting from the same positions.',
       '项目使用 GPT-6.2 Astra（低推理强度）、双路 RGB-D 相机和 SAM 3。三种规划方法从相同初始状态出发，在 LIBERO-Spatial 的 10 个任务上各运行一次。'
     ) : text(
-      'The arm completed 33 of 40 tasks (82.5%). Each task ran once, using two RGB-D cameras and SAM 3 for perception.',
-      '40 个任务各测试一次，完成 33 个，完成率为 82.5%。机械臂通过两台 RGB-D 相机和 SAM 3 感知环境。'
+      'Each task ran once with two RGB-D cameras and SAM 3. The Spatial runs here are independent of the ten-task ablation.',
+      '每项任务测试一次，使用两台 RGB-D 相机和 SAM 3 感知环境。此处的空间任务与十项消融实验是两次独立运行。'
     );
     if (typeof renderBenchmark === 'function') renderBenchmark({rows, experiment: ablation, zh});
-    const table = $('table');
+    const table = $('#results table');
     table.replaceChildren();
     const head = table.createTHead().insertRow();
     for (const name of headers) {
@@ -522,6 +614,9 @@
     reelButton();
     raceLabels();
     if (viewer) viewer.labels();
+    lastStep = -1;
+    setFlow(playing);
+    $('#copy-status').textContent = '';
     describe();
     results(resultIndex);
   }

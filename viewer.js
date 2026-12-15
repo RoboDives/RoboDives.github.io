@@ -170,7 +170,7 @@ async function createTabletop({$, $$, text, press, playIcon, label, load, reduce
   function fullScreen(active) {
     viewer.classList.toggle('expanded',active);
     $('.nav').inert = active;
-    for (const item of $$('section:not(#explore), footer')) item.inert = active;
+    for (const item of $$('section:not(#explore),footer,#explore>.scenes,.motion-pair>figure')) item.inert = active;
     labels();
     resize();
     expand.focus({preventScroll:true});

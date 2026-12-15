@@ -139,6 +139,8 @@
 #chart .streaming .time-track i { background: var(--signal) }
 #chart .trial-note { margin-top: 1rem; color: var(--legend); font-size: .925rem }
 #chart .study { border-top: 1px solid var(--hair); padding-top: 1.4rem; margin-top: 2rem }
+#chart .study summary { cursor:pointer; width:fit-content; font-size:.96rem; font-weight:520 }
+#chart .study[open] summary { color:var(--signal); margin-bottom:1rem }
 #chart .study-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .4rem 1.2rem }
 #chart .study h3 { margin: 0; font-size: 1.05rem; font-weight: 560 }
 #chart .study a { font-size: .87rem }

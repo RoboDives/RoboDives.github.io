@@ -86,9 +86,10 @@ const renderBenchmark = (() => {
           <div class="time-track"><i></i></div><b class="time-value"></b>
         </div>`).join('')}
         <p class="trial-note" aria-live="polite"></p>
-        <aside class="study" aria-labelledby="study-heading">
+        <details class="study">
+          <summary>${t('Independent study · FlashRUA','独立研究参考 · FlashRUA')}</summary>
           <div class="study-heading">
-            <h3 id="study-heading">${t('Independent study','独立研究参考')}</h3>
+            <h3 id="study-heading">${t('Different evaluation conditions','不同的评测条件')}</h3>
             <a class="text-link" href="https://arxiv.org/html/2612.13580v4#A3.T8" target="_blank" rel="noopener">${t('FlashRUA, Tables 8–9','FlashRUA 表 8–9')} ↗</a>
           </div>
           <p>${t(
@@ -100,7 +101,7 @@ const renderBenchmark = (() => {
             <span>${i ? t('Clock-only','定时规划') : t('Step-wise','逐步规划')} <small>${t('every '+steps+' steps','每 '+steps+' 步')}</small></span>
             <span class="study-outcome"></span><span class="study-time"></span>
           </div>`).join('')}
-        </aside>`;
+        </details>`;
       const picker = chart.querySelector('select');
       const update = () => {
         matchedTask = Number(picker.value);
@@ -127,7 +128,7 @@ const renderBenchmark = (() => {
           row.querySelector('.study-time').textContent = seconds(duration);
         });
         chart.querySelector('.trial-note').textContent = average
-          ? t('Mean times include all ten attempts, including failures.', '两组研究的平均用时均计入全部 10 次尝试，包括失败任务。')
+          ? t('Mean times include all ten attempts, including failures.', '平均用时计入全部 10 次尝试，包括失败任务。')
           : description(matchedTask);
       };
       picker.value = String(matchedTask);
