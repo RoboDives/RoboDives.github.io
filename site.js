@@ -46,11 +46,35 @@
   addEventListener('resize', section);
   section();
 
+  // The poster and page controls can work without a 3D engine. Share each
+  // download across the cover and the interactive scene, even on a fast scroll.
+  const scripts = new Map();
+  function load(src) {
+    if (window.siteMedia) return Promise.resolve();
+    if (!scripts.has(src)) {
+      scripts.set(src, new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = () => resolve();
+        script.onerror = () => {
+          script.remove();
+          scripts.delete(src);
+          reject(new Error('Could not load ' + src));
+        };
+        document.head.append(script);
+      }));
+    }
+    return scripts.get(src);
+  }
+  const model = entry => Promise.all(['assets/three.min.js','assets/panda.js','model.js',entry].map(load));
+  const connection = navigator.connection;
+  const conserve = connection?.saveData || ['slow-2g','2g','3g'].includes(connection?.effectiveType);
+
   // Keep the current slide and its clock together when leaving the first screen.
   const photos = $$('.scenery img'), tracks = $$('.tracks button');
   const tasks = $$('.scenes button');
   const play = $('#reel-play');
-  let slide = 0, running = !reduce.matches, inView = false, elapsed = 0;
+  let slide = 0, running = !reduce.matches && !conserve, inView = false, elapsed = 0;
   const interval = 10500;
   const canvas = $('#cover');
   let cover, rendered = -1, coverStarted = false;
@@ -62,19 +86,42 @@
     cover.draw(slide, f);
     canvas.style.opacity = Math.min(1,(1-f)*16);
   }
-  function startCover() {
+  function showPoster(i) {
+    const img = photos[i];
+    const display = () => {
+      if (cover || slide !== i) return;
+      photos.forEach(el => el.classList.toggle('current', el === img));
+    };
+    if (img.complete && img.naturalWidth) return display();
+    img.onload = display;
+    if (img.dataset.src) img.src = img.dataset.src;
+  }
+  const animating = () => running && inView && !document.hidden;
+  async function startCover() {
+    if (coverStarted || conserve || !animating()) return;
     coverStarted = true;
     try {
-      cover = createCover(canvas);
+      // Give the poster a paint before fetching anything for the animation.
+      await photos[0].decode().catch(() => {});
+      await new Promise(requestAnimationFrame);
+      await new Promise(resolve => {
+        if (window.requestIdleCallback) requestIdleCallback(resolve,{timeout:750});
+        else setTimeout(resolve,80);
+      });
+      if (!animating()) { coverStarted=false; return; }
+      await model('cover.js');
+      if (!animating()) { coverStarted=false; return; }
+      cover = await createCover(canvas);
       if (!cover) return;
       drawCover(true);
       $('.scenery').classList.add('live');
-      const observer = new ResizeObserver(() => { cover.resize(); drawCover(true); });
+      const observer = new ResizeObserver(() => { if (cover?.resize()) drawCover(true); });
       observer.observe(canvas);
       canvas.addEventListener('webglcontextlost', () => {
         observer.disconnect();
         cover=null;
         $('.scenery').classList.remove('live');
+        showPoster(slide);
       });
     } catch (e) {
       cover = null;
@@ -90,8 +137,8 @@
   function showPhoto(i) {
     slide = i;
     elapsed = 0;
-    drawCover(true);
-    photos.forEach((img,n) => img.classList.toggle('current', n === i));
+    if (cover) drawCover(true);
+    else showPoster(i);
     press(tracks, i);
     $('#count').textContent = '0' + (i+1) + ' / 03';
     $('#reel-name').textContent = tasks[i].textContent;
@@ -100,52 +147,63 @@
   function reelButton() {
     playIcon(play, running, running ? text('Pause illustration','暂停示意动画') : text('Play illustration','播放示意动画'));
   }
-  play.onclick = () => { running = !running; reelButton(); };
-  reduce.addEventListener('change', () => { if (reduce.matches) {running=false; reelButton();} });
-  tracks.forEach((b,i) => b.onclick = () => showPhoto(i));
-  new IntersectionObserver((entries) => {
-    const entry = entries[entries.length-1];
-    inView = entry.isIntersecting;
-    if (inView && !coverStarted) startCover();
-  }).observe($('#home'));
-  let previous = performance.now();
+  let previous, reelFrame;
   function advance(now) {
-    if (running && inView && !document.hidden) {
-      elapsed += Math.min(250, now - previous);
-      if (elapsed >= interval) showPhoto((slide + 1) % photos.length);
-      else { progress(); drawCover(); }
-    }
+    if (!animating()) return;
+    elapsed += Math.min(250, Math.max(0,now - previous));
     previous = now;
-    requestAnimationFrame(advance);
+    if (elapsed >= interval) showPhoto((slide + 1) % photos.length);
+    else { progress(); drawCover(); }
+    reelFrame = requestAnimationFrame(advance);
   }
+  function syncReel() {
+    cancelAnimationFrame(reelFrame);
+    if (!animating()) return;
+    previous = performance.now();
+    reelFrame = requestAnimationFrame(advance);
+    startCover();
+  }
+  play.onclick = () => { running = !running; reelButton(); syncReel(); };
+  reduce.addEventListener('change', () => {
+    if (reduce.matches) { running=false; reelButton(); syncReel(); }
+  });
+  document.addEventListener('visibilitychange', syncReel);
+  tracks.forEach((b,i) => b.onclick = () => showPhoto(i));
+  new IntersectionObserver(entries => {
+    inView = entries[entries.length-1].intersectionRatio > .1;
+    syncReel();
+  },{threshold:[0,.1]}).observe($('#home'));
 
   // The interactive workbench has its own camera and timeline.
-  let viewer, sceneIndex = 0;
-  function load(src) {
-    if (window.siteMedia) return Promise.resolve();
-    return new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = src;
-      script.onload = resolve;
-      script.onerror = reject;
-      document.head.append(script);
-    });
-  }
-  const preload = new IntersectionObserver(async (entries) => {
-    const entry = entries[entries.length-1];
-    if (!entry.isIntersecting) return;
-    preload.disconnect();
+  let viewer, sceneIndex = 0, opening = false;
+  const sceneStatus = $('#scene-status');
+  const retryScene = $('#scene-status button');
+  async function openScene() {
+    if (viewer || opening) return;
+    opening = true;
+    retryScene.hidden = true;
+    $('#scene-status span').hidden = false;
     try {
-      await load('viewer.js');
+      await model('viewer.js');
       viewer = await createTabletop({$, $$, text, press, playIcon, label, load, reduce});
       viewer.choose(sceneIndex);
+      sceneStatus.hidden = true;
     } catch (error) {
-      console.error(error);
-      $('#viewer').hidden = true;
-      $('#explore-heading').textContent = text('3D unavailable. See recorded runs below.','3D 暂不可用，请查看下方仿真演示。');
+      console.warn(error);
+      viewer = null;
+      $('#scene-status span').hidden = true;
+      retryScene.hidden = false;
+    } finally {
+      opening = false;
     }
-  }, {rootMargin: '800px 0px'});
-  preload.observe($('#explore'));
+  }
+  retryScene.onclick = openScene;
+  const preload = new IntersectionObserver(entries => {
+    if (!entries[entries.length-1].isIntersecting) return;
+    preload.disconnect();
+    openScene();
+  }, {rootMargin:'100px 0px'});
+  preload.observe($('.stage'));
   function choose(i) {
     sceneIndex = i;
     press(tasks, i);
@@ -153,9 +211,79 @@
   }
   tasks.forEach((button,i) => button.onclick = () => choose(i));
   $('#explore-link').onclick = () => choose(slide);
+  for (const a of $$('a[href="#explore"]')) a.addEventListener('click', openScene);
+
+  // A video gets its poster and stream only when the reader approaches it.
+  // Keep playback feedback next to the controls, outside the recording.
+  function player(el) {
+    const status = document.createElement('div');
+    status.className = 'media-status';
+    status.setAttribute('role','status');
+    status.innerHTML = '<span data-zh="正在缓冲…">Buffering…</span> ' +
+      '<span data-zh="视频加载失败。">Video unavailable.</span>' +
+      '<button data-zh="重试">Retry</button>';
+    status.hidden = true;
+    el.parentElement.append(status);
+    const [buffering, failed, retry] = status.children;
+    let timer, stalled;
+    function clear() {
+      clearTimeout(timer);
+      clearTimeout(stalled);
+      status.hidden = true;
+    }
+    function error() {
+      clear();
+      buffering.hidden = true;
+      failed.hidden = retry.hidden = status.hidden = false;
+    }
+    function waiting() {
+      if (el.paused || el.error) return;
+      clear();
+      timer = setTimeout(() => {
+        status.hidden = buffering.hidden = false;
+        failed.hidden = retry.hidden = true;
+        stalled = setTimeout(() => { retry.hidden = false; }, 5000);
+      }, 600);
+    }
+    el.addEventListener('waiting', waiting);
+    el.addEventListener('error', error);
+    el.addEventListener('playing', clear);
+    el.addEventListener('canplay', clear);
+    el.addEventListener('pause', () => { if (!el.error) clear(); });
+    function prepare() {
+      if (el.hasAttribute('src')) return;
+      el.poster = media(el.dataset.poster);
+      el.preload = conserve ? 'none' : 'auto';
+      el.src = media(el.dataset.src);
+    }
+    function play(reload=false) {
+      clear();
+      prepare();
+      if (reload || el.error) {
+        const time = el.currentTime;
+        el.load();
+        if (time) el.currentTime = time;
+      }
+      el.playbackRate = 1;
+      el.play().catch(e => {
+        // A browser can interrupt autoplay when the reader scrolls away.
+        if (e.name !== 'AbortError' && e.name !== 'NotAllowedError') error();
+      });
+      if (el.readyState < 3) waiting();
+    }
+    retry.onclick = () => play(true);
+    const near = new IntersectionObserver(entries => {
+      if (!entries[entries.length-1].isIntersecting) return;
+      near.disconnect();
+      prepare();
+    },{rootMargin:'180px 0px'});
+    near.observe(el);
+    return {prepare, play};
+  }
 
   // The source clock stops at 45 seconds. The extra 2.5 s are the held frame.
   const race = $('#race'), seek = $('#seek'), raceButton = $('#race-play');
+  const replay = player(race);
   const limit = Number(seek.max);
   let clockFrame = 0, seenRace = false;
   function raceLabels() {
@@ -177,15 +305,14 @@
   function startRace() {
     seenRace = true;
     if (race.currentTime>=limit) race.currentTime = 0;
-    race.playbackRate = 1;
-    race.play().catch(raceLabels);
+    replay.play();
   }
   function toggleRace() { race.paused ? startRace() : race.pause(); }
   raceButton.onclick = race.onclick = toggleRace;
   race.onplay = race.onpause = () => { raceLabels(); tick(); };
   race.onseeked = race.ontimeupdate = tick;
   document.addEventListener('visibilitychange', () => { if (document.hidden) race.pause(); });
-  seek.oninput = () => { race.currentTime = Number(seek.value); tick(); };
+  seek.oninput = () => { replay.prepare(); race.currentTime = Number(seek.value); tick(); };
   function raceFull(active) {
     $('#comparison').classList.toggle('expanded',active);
     $('.nav').inert = active;
@@ -197,23 +324,21 @@
   document.addEventListener('keydown',e => {
     if ($('#comparison').classList.contains('expanded') && e.key==='Escape') raceFull(false);
   });
-  new IntersectionObserver((entries) => {
+  let raceVisible = false;
+  new IntersectionObserver(entries => {
     const e = entries[entries.length-1];
-    if (e.intersectionRatio >= .65 && !seenRace && !reduce.matches) startRace();
-    if (!e.isIntersecting) race.pause();
+    if (e.intersectionRatio >= .65 && !seenRace && !reduce.matches && !conserve) startRace();
+    if (raceVisible && !e.isIntersecting) race.pause();
+    raceVisible = e.isIntersecting;
   },{threshold:[0,.65]}).observe(race);
-  $('#watch').onclick = () => {
+  const watch = $('#watch');
+  watch.addEventListener('pointerenter', replay.prepare);
+  watch.addEventListener('focus', replay.prepare);
+  watch.onclick = () => {
+    replay.prepare();
     race.currentTime = 0;
-    // Begin once the anchor has scrolled into view, even if the user watched before.
-    const pending = new IntersectionObserver((entries) => {
-      const e = entries[entries.length-1];
-      if (e.intersectionRatio < .65) return;
-      pending.disconnect();
-      if (race.paused) startRace();
-    },{threshold:.65});
-    pending.observe(race);
+    startRace();
   };
-
 
   const demos = [
     {id:6, name:['Mid-flight chase','运动中追踪'], desc:[
@@ -233,6 +358,7 @@
       '一次规划完成从饼干盒上拿起黑碗并放到盘中的动作。画中画显示抓取时的腕部相机视角。']}
   ];
   const video = $('#demos video');
+  const excerpt = player(video);
   const clipPlayer = $('#excerpt-player'), clipSeek = $('#excerpt-seek');
   const clipPlay = $('#excerpt-play'), clipExpand = $('#excerpt-expand');
   let clipFrame = 0;
@@ -250,8 +376,8 @@
     clipSeek.style.setProperty('--pct', video.currentTime / duration * 100 + '%');
     if (!video.paused && !document.hidden) clipFrame = requestAnimationFrame(clipProgress);
   }
-  clipSeek.oninput = () => { video.currentTime = Number(clipSeek.value); clipProgress(); };
-  clipPlay.onclick = video.onclick = () => video.paused ? video.play().catch(clipLabels) : video.pause();
+  clipSeek.oninput = () => { excerpt.prepare(); video.currentTime = Number(clipSeek.value); clipProgress(); };
+  clipPlay.onclick = video.onclick = () => video.paused ? excerpt.play() : video.pause();
   video.onplay = video.onpause = () => { clipLabels(); clipProgress(); };
   video.onloadedmetadata = video.onseeked = clipProgress;
   clipExpand.onclick = () => {
@@ -269,6 +395,7 @@
     const b = document.createElement('button');
     b.setAttribute('aria-controls', 'excerpt');
     b.onclick = () => {
+      started = true;
       if (i !== selected) {
         selected = i;
         const base = 'assets/demos/demo' + d.id;
@@ -277,7 +404,7 @@
         describe();
       }
       video.currentTime = 0;
-      video.play().catch(() => {});
+      excerpt.play();
     };
     $('#recordings').append(b);
     return b;
@@ -292,9 +419,9 @@
   let started = false;
   new IntersectionObserver((entries) => {
     const e = entries[entries.length-1];
-    if (e.intersectionRatio >= .5 && !started && !reduce.matches) {
+    if (e.intersectionRatio >= .5 && !started && !reduce.matches && !conserve) {
       started = true;
-      video.play().catch(() => {});
+      excerpt.play();
     } else if (!e.isIntersecting) video.pause();
   }, { threshold: [0, .5] }).observe(video);
 
@@ -354,7 +481,7 @@
       'The arm completed 33 of 40 tasks (82.5%). Each task ran once, using two RGB-D cameras and SAM 3 for perception.',
       '40 个任务各测试一次，完成 33 个，完成率为 82.5%。机械臂通过两台 RGB-D 相机和 SAM 3 感知环境。'
     );
-    renderBenchmark({rows, experiment: ablation, zh});
+    if (typeof renderBenchmark === 'function') renderBenchmark({rows, experiment: ablation, zh});
     const table = $('table');
     table.replaceChildren();
     const head = table.createTHead().insertRow();
@@ -405,5 +532,4 @@
   };
   translate();
   showPhoto(0);
-  requestAnimationFrame(advance);
 })();

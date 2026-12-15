@@ -3,20 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>RoboDive — A Real-Time Robot-Use Agent</title>
+  <title>RoboDive — Skydive-Style Real-Time Robot Control</title>
   <meta name="description" content="RoboDive combines streaming action planning with real-time robot control. Compare runs at 1× speed and explore results from 40 LIBERO tasks.">
   <meta name="theme-color" content="#07122d">
   <link rel="icon" type="image/svg+xml" href="mark.svg">
-  <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/arm-0.webp" as="image">
   <link rel="stylesheet" href="style.css">
+  <link rel="preload" href="assets/arm-0.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="charts.css">
-  <script src="assets/three.min.js" defer></script>
-  <script src="assets/panda.js" defer></script>
-  <script src="model.js" defer></script>
-  <script src="cover.js" defer></script>
   <script src="charts.js" defer></script>
-  <script src="site.js" defer></script>
+  <script src="site.js?lazy" defer></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -51,13 +47,13 @@
     <section class="hero" id="home" aria-labelledby="title">
       <div class="scenery" aria-hidden="true">
         <img class="current" src="assets/arm-0.webp" fetchpriority="high" alt="">
-        <img src="assets/arm-1.webp" fetchpriority="low" alt="">
-        <img src="assets/arm-2.webp" fetchpriority="low" alt="">
+        <img data-src="assets/arm-1.webp" alt="">
+        <img data-src="assets/arm-2.webp" alt="">
         <canvas id="cover"></canvas>
       </div>
       <div class="hero-content">
         <h1 id="title">RoboDive</h1>
-        <p data-zh="实时机器人智能体">A Real-Time Robot-Use Agent</p>
+        <p data-zh="Skydive 式实时机器人控制">Skydive-Style Real-Time Robot Control</p>
         <a id="watch" href="#overview">
           <svg class="icon" aria-hidden="true"><use href="#play"/></svg>
           <span data-zh="观看 1× 原速对比">Watch the 1× replay</span>
@@ -97,7 +93,7 @@
             <span data-zh="1 次模型调用">1 model call</span>
           </div>
         </div>
-        <video id="race" muted playsinline preload="metadata" src="assets/demos/demo5.mp4" poster="assets/demos/demo5.webp" aria-label="Two simultaneous LIBERO runs at actual speed" data-label-zh="两种规划方法在相同时间轴上的原速对比"></video>
+        <video id="race" muted playsinline preload="none" data-src="assets/demos/demo5.mp4" data-poster="assets/demos/demo5.webp" aria-label="Two simultaneous LIBERO runs at actual speed" data-label-zh="两种规划方法在相同时间轴上的原速对比"></video>
         <div class="race-controls">
           <button type="button" id="race-play" class="play" aria-label="Play replay"><svg class="icon"><use href="#play"/></svg></button>
           <output id="clock">0.00 s</output>
@@ -117,6 +113,10 @@
       <h2 id="explore-heading" data-zh="机械臂运动轨迹">Motion in 3D</h2>
       <div id="viewer">
         <div class="stage">
+          <div id="scene-status" class="media-status" role="status">
+            <span data-zh="正在加载三维场景…">Loading 3D scene…</span>
+            <button hidden data-zh="重新加载三维场景">Retry loading the 3D scene</button>
+          </div>
           <canvas id="scene" tabindex="0" aria-label="Franka Panda arm. Drag or use arrow keys to rotate. Use plus and minus to zoom." data-label-zh="Franka Panda 机械臂。拖动或使用方向键旋转，按加减键缩放。"></canvas>
           <div class="view-tools">
             <button id="path-toggle" aria-pressed="true" aria-label="Gripper path" data-label-zh="夹爪轨迹"><svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M5 16V9a5 5 0 0 1 5-5h1m6.5 3.5L7 17" stroke-dasharray="2.8 3"/></svg></button>
@@ -150,7 +150,7 @@
       <div class="demo-layout">
         <figure>
           <div id="excerpt-player">
-            <video id="excerpt" muted playsinline loop preload="metadata" src="assets/demos/demo6.mp4" poster="assets/demos/demo6.webp" aria-describedby="demo-description"></video>
+            <video id="excerpt" muted playsinline loop preload="none" data-src="assets/demos/demo6.mp4" data-poster="assets/demos/demo6.webp" aria-describedby="demo-description"></video>
             <div class="race-controls">
               <button type="button" id="excerpt-play" class="play" aria-label="Play excerpt"><svg class="icon"><use href="#play"/></svg></button>
               <input id="excerpt-seek" type="range" min="0" max="1" value="0" step=".01" aria-label="Seek in excerpt" data-label-zh="调整节选播放进度">

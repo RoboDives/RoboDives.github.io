@@ -39,7 +39,11 @@ svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0 }
 .scenery { z-index:-1; overflow:hidden; background:radial-gradient(ellipse at 72% 53%,#122959,#07132b 55%,#040b19) }
 .scenery img { position:absolute; left:72%; top:50%; height:min(100%,61vw); transform:translate(-50%,-50%); opacity:0; mask-image:radial-gradient(ellipse,#000 52%,transparent 73%); transition:opacity .45s }
 .scenery:not(.live) img.current { opacity:1 }
-.scenery.live img { visibility:hidden }
+.scenery:not(.live) canvas { visibility:hidden }
+@media (prefers-reduced-motion:no-preference) {
+  .scenery.live canvas { animation:reveal-arm .45s ease-out }
+  @keyframes reveal-arm { from { opacity:0 } }
+}
 .hero-content { margin:auto 0; padding-top:5.3rem }
 h1 { font-size:min(8.5vw,14svh,11rem); letter-spacing:-.055em; margin-left:-.04em; line-height:1.02; font-weight:510; white-space:nowrap }
 .hero-content p { margin-top:1.8rem; max-width:40vw; font-size:clamp(1.16rem,1.61vw,2rem); line-height:1.35; color:#e1e8fa; letter-spacing:-.026em; font-weight:420; text-wrap:balance }
@@ -131,6 +135,10 @@ section.introduction { margin-top: clamp(3.7rem,6.3vw,7rem) }
 #viewer.expanded { display: flex; flex-direction: column; justify-content: center; position: fixed; z-index: 8; margin: 0; inset: 0; padding: 2vw; overflow: auto }
 body:has(.expanded) { overflow: hidden }
 .stage { position: relative; height: clamp(23rem, min(55vw,62svh),44rem) }
+.media-status { font-size:.9rem; text-align:center; color:var(--gray); line-height:1.6 }
+.media-status button { margin-left:.65rem; text-decoration:underline; text-underline-offset:.2em; color:#244ec0 }
+#scene-status { position:absolute; inset:45% 0 auto; z-index:1 }
+#viewer:has(#scene-status:not([hidden])) :is(.transport,.view-tools,.views,.hint,#scene) { visibility:hidden }
 .expanded .stage { flex: 1; min-height: 15rem; max-height: 85svh }
 #scene { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none }
 #scene:active { cursor: grabbing }
