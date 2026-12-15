@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RoboDive — Streaming robot manipulation on LIBERO</title>
+  <meta name="description" content="RoboDive is a real-time Robot-Use Agent on LIBERO. Compare two runs at 1× speed and explore the results of all 40 tasks.">
+  <meta name="theme-color" content="#07122d">
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/arm-0.webp" as="image">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="charts.css">
+  <script src="assets/three.min.js" defer></script>
+  <script src="assets/panda.js" defer></script>
+  <script src="model.js" defer></script>
+  <script src="cover.js" defer></script>
+  <script src="charts.js" defer></script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="wing" viewBox="0 0 36 30"><path fill="currentColor" d="M0 2h10l8 8 8-8h10L18 20zm6 13 12 9 12-9-12 15z"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.1.79-.25.79-.56v-2.14c-3.22.7-3.9-1.37-3.9-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.73.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.04 1.77 2.72 1.26 3.39.96.1-.75.4-1.26.73-1.55-2.58-.3-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.19-3.12-.12-.29-.52-1.47.12-3.07 0 0 .97-.31 3.19 1.19a10.9 10.9 0 0 1 5.8 0c2.22-1.5 3.18-1.19 3.18-1.19.64 1.6.24 2.78.12 3.07.74.82 1.19 1.85 1.19 3.12 0 4.45-2.71 5.43-5.3 5.72.42.36.79 1.07.79 2.16v3.17c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+    <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6.5 4.15q0-1.9 1.65-.9L21 11q1.6 1 0 2L8.15 20.75q-1.65 1-1.65-.9z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4h5v16H5zm9 0h5v16h-5z"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M9 20v-5H4m16 0h-5v5"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3.5 11a8.5 8.5 0 1 1 2.6 7M3 5v6h6"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M3 12h18"/></symbol>
+  </svg>
+  <header class="nav">
+    <a class="brand" href="#home" aria-label="RoboDive"><svg aria-hidden="true"><use href="#wing"/></svg>RoboDive</a>
+    <nav id="menu" aria-label="Main">
+      <a href="#overview" data-zh="原速回放">1× Replay</a>
+      <a href="#explore" data-zh="三维场景">3D View</a>
+      <a href="#demos" data-zh="演示">Demos</a>
+      <a href="#results" data-zh="评测">Results</a>
+    </nav>
+    <div class="nav-end">
+      <button id="language" aria-label="切换到中文" title="切换到中文"><svg class="icon"><use href="#globe"/></svg><span>中</span></button>
+      <a class="repo pill" data-source="" target="_blank" rel="noopener" aria-label="GitHub"><svg><use href="#github"/></svg><span>GitHub</span></a>
+      <button class="toggle" aria-controls="menu" aria-expanded="false" aria-label="Menu" data-label-zh="菜单"><i></i><i></i></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="home" aria-labelledby="title">
+      <div class="scenery" aria-hidden="true">
+        <img class="current" src="assets/arm-0.webp" fetchpriority="high" alt="">
+        <img src="assets/arm-1.webp" fetchpriority="low" alt="">
+        <img src="assets/arm-2.webp" fetchpriority="low" alt="">
+        <canvas id="cover"></canvas>
+      </div>
+      <div class="hero-content">
+        <h1 id="title">RoboDive</h1>
+        <p data-zh="面向 LIBERO 桌面操作的实时机器人智能体">A real-time Robot-Use Agent for LIBERO</p>
+        <a id="watch" href="#overview">
+          <svg class="icon" aria-hidden="true"><use href="#play"/></svg>
+          <span data-zh="观看 1× 原速对比">Watch the 1× replay</span>
+          <span class="uncut" data-zh="未加速">No speed-up</span>
+        </a>
+      </div>
+      <div class="reel">
+        <div class="reel-meta">
+          <button id="reel-play" class="play" aria-label="Pause slideshow"><svg class="icon"><use href="#pause"/></svg></button>
+          <span id="count">01 / 03</span><span id="reel-name">Bowl placement</span>
+          <a id="explore-link" href="#explore"><svg class="icon"><use href="#cube"/></svg><span data-zh="探索 3D 场景">Explore in 3D</span></a>
+        </div>
+        <div class="tracks">
+          <button aria-label="Bowl placement" data-label-zh="放置黑碗" aria-pressed="true"><i></i></button>
+          <button aria-label="Drawer opening" data-label-zh="拉开抽屉"><i></i></button>
+          <button aria-label="Mug placement" data-label-zh="摆放双杯"><i></i></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap introduction" id="overview" aria-labelledby="replay-heading">
+      <div class="section-title">
+        <h2 id="replay-heading" data-zh="原速回放">Real-time replay</h2>
+        <span class="speed" data-zh="1× 原速，未加速">1× playback · No speed-up</span>
+      </div>
+      <p class="instruction" data-zh="从饼干盒上拿起黑碗，放到盘子里。">Pick up the black bowl on the cookie box and place it on the plate.</p>
+      <div id="comparison">
+        <div class="methods">
+          <div>
+            <span data-zh="单步规划">Single move</span>
+            <strong>45.15&thinsp;s</strong>
+            <span data-zh="8 次模型调用">8 model calls</span>
+          </div>
+          <div>
+            <span data-zh="流式规划">Streaming</span>
+            <strong>6.61&thinsp;s</strong>
+            <span data-zh="1 次模型调用">1 model call</span>
+          </div>
+        </div>
+        <video id="race" muted playsinline preload="metadata" src="assets/demos/demo5.mp4" poster="assets/demos/demo5.webp" aria-label="Two simultaneous LIBERO runs at actual speed" data-label-zh="两种规划方法在相同时间轴上的原速对比"></video>
+        <div class="race-controls">
+          <button type="button" id="race-play" class="play" aria-label="Play replay"><svg class="icon"><use href="#play"/></svg></button>
+          <output id="clock">0.00 s</output>
+          <input id="seek" type="range" min="0" max="45" step=".01" value="0" aria-label="Seek in replay" data-label-zh="调整回放进度">
+          <span class="rate">1×</span>
+          <button type="button" id="race-expand" aria-label="Full screen"><svg class="icon"><use href="#expand"/></svg></button>
+        </div>
+      </div>
+      <div class="context">
+        <p data-zh="这次演示单独录制，前 45 秒保留每次规划等待。右侧任务完成后定格在最后一帧动作画面。完成用时取自运行日志。">This separate demonstration shows the first 45 seconds, including planning waits. The right view holds the last unobstructed frame once the task ends. Times come from the run logs.</p>
+        <a class="text-link" data-source="outputs/demos_v4/demo5_race_legacy_vs_skydive_summary.json" data-zh="运行日志">Run logs</a>
+      </div>
+      <h3 class="statement" data-zh="GPT-6.2 Astra 根据两台 RGB-D 相机采集的场景规划动作。采用流式规划时，模型还在规划抓取，我们的控制器就能驱动机械臂伸向碗。">GPT-6.2 Astra plans from two RGB-D camera views. With streaming, our controller moves the arm toward the bowl while the model is still planning the grasp.</h3>
+    </section>
+
+    <section class="wrap" id="explore" aria-labelledby="explore-heading">
+      <h2 id="explore-heading" data-zh="机械臂运动轨迹">Motion in 3D</h2>
+      <div id="viewer">
+        <div class="stage">
+          <canvas id="scene" tabindex="0" aria-label="Franka Panda arm. Drag or use arrow keys to rotate. Use plus and minus to zoom." data-label-zh="Franka Panda 机械臂。拖动或使用方向键旋转，按加减键缩放。"></canvas>
+          <div class="view-tools">
+            <button id="path-toggle" aria-pressed="true" aria-label="Gripper path" data-label-zh="夹爪轨迹"><svg class="icon" viewBox="0 0 24 24"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M5 16V9a5 5 0 0 1 5-5h1m6.5 3.5L7 17" stroke-dasharray="2.8 3"/></svg></button>
+            <button id="reset-view" aria-label="Reset view" data-label-zh="重置视角"><svg class="icon"><use href="#reset"/></svg></button>
+            <button id="zoom-in" aria-label="Zoom in" data-label-zh="放大"><svg class="icon"><use href="#plus"/></svg></button>
+            <button id="zoom-out" aria-label="Zoom out" data-label-zh="缩小"><svg class="icon"><use href="#minus"/></svg></button>
+            <button id="expand-view" aria-label="Expand view" data-label-zh="全屏查看"><svg class="icon"><use href="#expand"/></svg></button>
+          </div>
+          <div class="transport">
+            <button id="motion-play" class="play" aria-label="Play movement"><svg class="icon"><use href="#play"/></svg></button>
+            <input id="motion" type="range" min="0" max="1000" value="0" aria-label="Movement timeline" data-label-zh="动作时间轴">
+          </div>
+        </div>
+        <div class="tabs scenes" role="group" aria-label="Scene">
+          <button aria-pressed="true" data-zh="放置黑碗">Bowl placement</button>
+          <button aria-pressed="false" data-zh="拉开抽屉">Drawer opening</button>
+          <button aria-pressed="false" data-zh="摆放双杯">Mug placement</button>
+        </div>
+        <div class="views" role="group" aria-label="Camera">
+          <button aria-pressed="true" data-zh="透视">3D</button>
+          <button aria-pressed="false" data-zh="正视">Front</button>
+          <button aria-pressed="false" data-zh="俯视">Top</button>
+        </div>
+        <p class="hint" data-zh="拖动旋转视角，播放查看夹爪的运动轨迹。此处为三维动作示意。">Drag to rotate. Play the 3D illustration to follow the gripper path.</p>
+      </div>
+    </section>
+
+    <section class="wrap" id="demos" aria-labelledby="demos-heading">
+      <h2 id="demos-heading" data-zh="仿真动作节选">Simulation excerpts</h2>
+      <p class="demo-intro" data-zh="右上角是腕部相机视角，轨迹上的文字标出每一步动作。">The inset shows the wrist camera. Labels along the path mark the planned moves.</p>
+      <div class="demo-layout">
+        <figure>
+          <div id="excerpt-player">
+            <video id="excerpt" muted playsinline loop preload="metadata" src="assets/demos/demo6.mp4" poster="assets/demos/demo6.webp" aria-describedby="demo-description"></video>
+            <div class="race-controls">
+              <button type="button" id="excerpt-play" class="play" aria-label="Play excerpt"><svg class="icon"><use href="#play"/></svg></button>
+              <input id="excerpt-seek" type="range" min="0" max="1" value="0" step=".01" aria-label="Seek in excerpt" data-label-zh="调整节选播放进度">
+              <button type="button" id="excerpt-expand" aria-label="Full screen"><svg class="icon"><use href="#expand"/></svg></button>
+            </div>
+          </div>
+          <div id="recordings" class="tabs" role="group" aria-labelledby="demos-heading"></div>
+          <figcaption id="demo-description" aria-live="polite"></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="wrap" id="results" aria-labelledby="results-heading">
+      <h2 id="results-heading" data-zh="LIBERO 评测结果">LIBERO results</h2>
+      <div class="tabs result-switch" role="group" aria-label="Results">
+        <button aria-pressed="true" data-view="ablation" data-zh="流式规划消融实验">Streaming ablation</button>
+        <button aria-pressed="false" data-view="suites" data-zh="四个测试集">Four suites</button>
+      </div>
+      <p class="analysis" id="summary" aria-live="polite"></p>
+      <div id="chart"></div>
+      <details class="table-wrap">
+        <summary data-zh="查看汇总表">Summary table</summary>
+        <table aria-describedby="summary"></table>
+      </details>
+      <div class="result-links">
+        <a class="text-link" id="report" data-zh="项目评测报告">Project report</a>
+        <a class="text-link" data-source="outputs/audit/astra_anti_hack_audit.md" data-zh="代码审查报告">Runtime audit</a>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="#home" aria-label="RoboDive"><svg aria-hidden="true"><use href="#wing"/></svg>RoboDive</a>
+      <a data-source="#core-architecture-v4-streaming" data-zh="系统架构">Architecture</a>
+      <a data-source="#quick-start-pure-visual-rgb-d--sam-3" data-zh="快速开始">Quick start</a>
+      <a data-source="">GitHub</a>
+      <p data-zh="点云与三维动作用于演示。录像与评测结果来自 LIBERO 仿真。">The point clouds and 3D motions illustrate the tasks. Recordings and results come from LIBERO simulations.</p>
+    </div>
+  </footer>
+</body>
+</html>

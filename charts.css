@@ -1,0 +1,189 @@
+/* The chart uses the same time scale across all rows in a comparison. */
+#chart {
+  --signal: #2459dd;
+  --legend: #555962;
+  --plot-rule: #e7e9ee;
+  --max-diameter: clamp(2.35rem,4.8vw,3.5rem);
+  --grid-columns: 9.5rem repeat(10,minmax(0,1fr)) 5.5rem;
+  font-variant-numeric: tabular-nums;
+  margin-block: 2.75rem 2rem;
+  line-height: 1.4;
+}
+#chart b, #chart label { font-weight: 540 }
+#chart .plot-heading, #chart .plot-key, #chart .plot-key span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+#chart .plot-heading { justify-content: space-between; margin-bottom: 1.3rem }
+#chart .plot-key { font-size: .875rem; color: var(--legend) }
+#chart .plot-key span { gap: .46rem }
+#chart.task-map i {
+  display: block;
+  border-radius: 50%;
+  background: var(--signal);
+  aspect-ratio: 1;
+  width: calc(var(--diameter,1) * var(--max-diameter));
+}
+#chart .plot-key i { width: .9rem }
+#chart.task-map i.miss, #chart .time-track i.miss {
+  background: repeating-linear-gradient(125deg,#fff 0 2.3px,#6c7587 2.3px 3.5px);
+  border: 1px solid #6c7587;
+}
+#chart .task-axis, #chart .task-row {
+  display: grid;
+  grid-template-columns: var(--grid-columns);
+  align-items: center;
+  text-align: center;
+}
+#chart .task-axis {
+  color: var(--legend);
+  font-size: .875rem;
+  margin-bottom: .55rem;
+}
+#chart .task-axis :first-child, #chart .task-row b { text-align: left }
+#chart .task-axis :last-child, #chart .solve-rate { text-align: right }
+#chart .solve-rate { grid-column: -2; grid-row: 1; font-weight: 550 }
+#chart .task-row { border-top: 1px solid var(--plot-rule) }
+#chart .task-row button {
+  display: grid;
+  place-items: center;
+  height: calc(var(--max-diameter) + 1.15rem);
+  color: var(--signal);
+}
+#chart .task-row button[aria-pressed=true] i {
+  box-shadow: 0 0 0 3px white, 0 0 0 4.5px var(--ink);
+}
+#chart .task-row button:focus-visible { outline-offset: -2px }
+#chart .trial-readout {
+  border-top: 1px solid var(--plot-rule);
+  padding-top: 1.2rem;
+}
+#chart .trial-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  color: var(--legend);
+  gap: .25rem 0;
+  font-size: .875rem;
+}
+#chart .trial-meta span + span::before {
+  content: '·';
+  padding: 0 .55rem;
+  color: #777;
+}
+#chart .trial-meta span:first-child { color: var(--ink); font-weight: 580 }
+#chart .trial-readout p {
+  margin-top: .42rem;
+  font-size: clamp(1rem,1.65vw,1.2rem);
+  line-height: 1.4;
+  text-wrap: pretty;
+  min-height: 2.8em;
+}
+
+/* Paired ablation trials. */
+#chart .plot-picker { position: relative }
+#chart .plot-picker select {
+  font: inherit;
+  font-size: .925rem;
+  letter-spacing: inherit;
+  appearance: none;
+  cursor: pointer;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: .4rem 1.55rem .4rem 0;
+}
+#chart .plot-picker::after {
+  content: '';
+  width: .44rem;
+  height: .44rem;
+  position: absolute;
+  top: 37%;
+  right: .32rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+#chart .time-scale, #chart .time-row {
+  display: grid;
+  grid-template-columns: 9.6rem 9rem 1fr 6rem;
+  align-items: center;
+  text-align: right;
+}
+#chart .time-scale > span:nth-child(-n+2), #chart .outcome { text-align: left }
+#chart .outcome { font-weight: 530 }
+#chart .time-row.streaming { color: var(--signal) }
+#chart.time-bars small { color: var(--legend); font-size: .85rem; font-weight: 430; margin-left: .42rem }
+#chart .time-scale { color: var(--legend); font-size: .8rem; margin-bottom: .6rem }
+#chart .time-scale div { display: flex; justify-content: space-between }
+#chart .time-scale div span { display: flex; justify-content: center; width: 0 }
+#chart .time-row > b:first-child { text-align: left }
+#chart .time-track {
+  background-image: linear-gradient(90deg,var(--plot-rule) 1px,transparent 1px);
+  background-size: calc(100% / 7) 100%;
+  box-shadow: 1px 0 0 var(--plot-rule);
+  height: 3.9rem;
+  align-content: center;
+}
+#chart .time-track i {
+  display: block;
+  height: 1.1rem;
+  background: #373b43;
+  transition: width .42s cubic-bezier(.19,1,.22,1);
+}
+#chart .streaming .time-track i { background: var(--signal) }
+#chart .trial-note { margin-top: 1rem; color: var(--legend); font-size: .925rem }
+#chart .study { border-top: 1px solid var(--hair); padding-top: 1.4rem; margin-top: 2rem }
+#chart .study-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .4rem 1.2rem }
+#chart .study h3 { margin: 0; font-size: 1.05rem; font-weight: 560 }
+#chart .study a { font-size: .87rem }
+#chart .study p { margin: .85rem 0 1rem; font-size: .95rem; line-height: 1.55; max-width: 49rem; color: var(--legend) }
+#chart .study-row { display: grid; grid-template-columns: 1fr 9rem 10rem; align-items: center; padding: .6rem 0; font-size: .945rem; text-align: right }
+#chart .study-row > span:first-child { text-align: left }
+#chart .study-labels { color: var(--legend); font-size: .8rem; border-bottom: 1px solid var(--hair) }
+@media (max-width: 760px) {
+  #chart {
+    --grid-columns: 7.8rem repeat(10,minmax(0,1fr)) 3.8rem;
+    --max-diameter: 4.8vw;
+  }
+  #chart .task-row { font-size: .89rem }
+  #chart .task-row button { min-height: 2.8rem }
+  #chart .time-scale, #chart .time-row { grid-template-columns: 8rem 7rem 1fr 5.1rem; font-size: .9rem }
+  #chart .time-scale { font-size: .75rem }
+  #chart .study-row { grid-template-columns: 1fr 6.8rem 7rem }
+}
+@media (max-width: 590px) {
+  #chart { --max-diameter: 6.6vw; --grid-columns: repeat(10,minmax(0,1fr)); margin-top: 2rem }
+  #chart .plot-heading { gap: .75rem }
+  #chart .plot-key { gap: 1.2rem }
+  #chart .task-row { padding-top: .65rem }
+  #chart .task-row b { grid-column: 1/8 }
+  #chart .task-axis :first-child, #chart .task-axis :last-child { display: none }
+  #chart .solve-rate { grid-column: 8/-1 }
+  #chart .task-row button { min-height: 3rem }
+  #chart .trial-meta { font-size: .815rem; gap: .25rem .68rem }
+  #chart .trial-meta span + span::before { display: none }
+  #chart .trial-readout p { min-height: 4.2em }
+  #chart .time-scale, #chart .time-row { grid-template-columns: 1fr 5rem }
+  #chart .time-scale { padding-left: .3rem }
+  #chart .time-scale > span:nth-child(-n+2) { display: none }
+  #chart .time-row > b:first-child { font-size: .95rem }
+  #chart .time-row .outcome { text-align: right; white-space: nowrap; justify-self: end }
+  #chart .time-track { height: 2.65rem; margin-left: .3rem }
+  #chart .time-row { margin: 1.1rem 0 }
+  #chart .study-row { grid-template-columns: 1fr 4.6rem 6.2rem; font-size: .88rem }
+  #chart .study-labels { font-size: .75rem }
+  #chart .study-row small { display: block; margin: 0; font-size: .79rem }
+  #chart .study h3 { font-size: 1rem }
+  #chart .study a { font-size: .8rem }
+}
+@media (forced-colors: active) {
+  #chart i { border: 2px solid ButtonText }
+  #chart.task-map i.miss, #chart .time-track i.miss { border: 2px dashed ButtonText }
+  #chart .task-row button[aria-pressed=true] { outline: 2px solid Highlight }
+}
